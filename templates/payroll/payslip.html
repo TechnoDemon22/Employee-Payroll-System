@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+
+{% block title %}Payslip - {{ slip.payroll.first_name }} {{ slip.payroll.last_name }} ({{ slip.payroll.period_start }} to {{ slip.payroll.period_end }}){% endblock %}
+{% block header_title %}Employee Payslip{% endblock %}
+{% block header_subtitle %}Official salary statement for {{ slip.payroll.first_name }} {{ slip.payroll.last_name }}{% endblock %}
+
+{% block top_actions %}
+    <div class="no-print" style="display: flex; gap: 10px;">
+        <a href="{{ url_for('payroll_register') }}" class="btn btn-secondary">
+            <i class="fa-solid fa-arrow-left"></i> Back to Register
+        </a>
+        <button id="btnPrintPayslip" class="btn btn-primary">
+            <i class="fa-solid fa-print"></i> Print Payslip / Save PDF
+        </button>
+    </div>
+{% endblock %}
+
+{% block content %}
+<div class="payslip-container">
+    <!-- Company Header -->
+    <div class="payslip-header">
+        <div class="company-branding">
+            <h2>{{ slip.company.name }}</h2>
+            <p>{{ slip.company.address }}</p>
+            <p><i class="fa-regular fa-envelope"></i> {{ slip.company.email }}</p>
+        </div>
+        <div class="payslip-meta">
+            <span class="payslip-badge">PAYSLIP</span>
+            <div style="font-weight: 700; color: var(--text-primary); font-size: 14px; margin-top: 4px;">
+                Period: {{ slip.payroll.period_start }} to {{ slip.payroll.period_end }}
+            </div>
+            <div class="meta-date">Generated on: {{ slip.payroll.processed_at }}</div>
+        </div>
+    </div>
+
+    <!-- Employee Metadata Grid -->
+    <div class="employee-meta-grid">
+        <div>
+            <div class="meta-row">
+                <span class="label">Employee Name:</span>
+                <span class="value">{{ slip.payroll.first_name }} {{ slip.payroll.last_name }}</span>
+            </div>
+            <div class="meta-row">
+                <span class="label">Employee ID:</span>
+                <span class="value">#{{ slip.payroll.employee_id }}</span>
+            </div>
+            <div class="meta-row">
+                <span class="label">Department:</span>
+                <span class="value">{{ slip.payroll.dept_name }}</span>
+            </div>
+            <div class="meta-row">
+                <span class="label">Designation:</span>
+                <span class="value">{{ slip.payroll.position_title }}</span>
+            </div>
+        </div>
+        <div>
+            <div class="meta-row">
+                <span class="label">Standard Working Days:</span>
+                <span class="value">{{ slip.payroll.working_days }} Days</span>
+            </div>
+            <div class="meta-row">
+                <span class="label">Days Worked / Present:</span>
+                <span class="value">{{ slip.payroll.days_present }} Days</span>
+            </div>
+            <div class="meta-row">
+                <span class="label">Unpaid Leave Days:</span>
+                <span class="value" style="color: var(--accent-rose);">{{ slip.payroll.unpaid_leave_days }} Days</span>
+            </div>
+            <div class="meta-row">
+                <span class="label">Overtime Hours:</span>
+                <span class="value" style="color: var(--accent-emerald);">{{ slip.payroll.overtime_hours }} Hours</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Itemized Breakdown Grid (Earnings vs Deductions) -->
+    <div class="payslip-breakdown-grid">
+        <!-- Earnings Column -->
+        <div class="breakdown-box">
+            <h4><i class="fa-solid fa-arrow-trend-up" style="color: var(--accent-emerald);"></i> Earnings</h4>
+            <div class="breakdown-items">
+                <div class="breakdown-item">
+                    <span>Base Salary (Prorated)</span>
+                    <span style="font-weight: 600;">₹{{ "{:,.2f}".format(slip.payroll.base_salary - slip.payroll.leave_deduction) }}</span>
+                </div>
+                {% for item in slip.earnings %}
+                <div class="breakdown-item">
+                    <span>{{ item.item_name }}</span>
+                    <span style="font-weight: 600;">₹{{ "{:,.2f}".format(item.amount) }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="breakdown-total">
+                <span>Total Earnings (Gross Pay):</span>
+                <span style="color: var(--accent-emerald);">₹{{ "{:,.2f}".format(slip.payroll.gross_pay) }}</span>
+            </div>
+        </div>
+
+        <!-- Deductions Column -->
+        <div class="breakdown-box">
+            <h4><i class="fa-solid fa-arrow-trend-down" style="color: var(--accent-rose);"></i> Deductions</h4>
+            <div class="breakdown-items">
+                {% for item in slip.deductions %}
+                <div class="breakdown-item">
+                    <span>{{ item.item_name }}</span>
+                    <span style="font-weight: 600; color: var(--accent-rose);">₹{{ "{:,.2f}".format(item.amount) }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="breakdown-total">
+                <span>Total Deductions:</span>
+                <span style="color: var(--accent-rose);">₹{{ "{:,.2f}".format(slip.payroll.total_deductions) }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Net Pay Highlight Banner -->
+    <div class="net-pay-banner">
+        <div>
+            <div class="net-label">Net Take-Home Salary</div>
+            <div style="font-size: 13px; color: #94a3b8; margin-top: 4px;">Transferred directly to registered bank account</div>
+        </div>
+        <div class="net-amount">
+            ₹{{ "{:,.2f}".format(slip.payroll.net_pay) }}
+        </div>
+    </div>
+
+    <!-- Signature Block -->
+    <div class="payslip-footer">
+        <div class="signature-line">
+            Employee Signature
+        </div>
+        <div style="text-align: center; font-size: 11px; color: var(--text-muted);">
+            This is a computer-generated document. No physical stamp is required.
+        </div>
+        <div class="signature-line">
+            Authorized Signatory / HR
+        </div>
+    </div>
+</div>
+{% endblock %}

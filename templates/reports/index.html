@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+
+{% block title %}Reports & Analytics - Apex Payroll{% endblock %}
+{% block header_title %}Payroll Reports & SQL Audits{% endblock %}
+{% block header_subtitle %}Department-level expenditure analysis and annual employee compensation reports{% endblock %}
+
+{% block content %}
+<!-- Tab 1: Department-wise Salary Expense -->
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2><i class="fa-solid fa-building-user"></i> Department-Wise Salary Expense Summary</h2>
+            <p style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+                Aggregated organizational cost across all departments (Base, Overtime, Allowances, and Net Payout)
+            </p>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Department</th>
+                    <th>Staff Count</th>
+                    <th>Base Salary Cost</th>
+                    <th>Overtime Cost</th>
+                    <th>Allowances Total</th>
+                    <th>Gross Expense</th>
+                    <th>Deductions Withheld</th>
+                    <th>Total Net Disbursed</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for dept in dept_reports %}
+                <tr>
+                    <td><strong><i class="fa-regular fa-building"></i> {{ dept.dept_name }}</strong></td>
+                    <td><span class="badge badge-leave">{{ dept.total_employees or 0 }}</span></td>
+                    <td>₹{{ "{:,.2f}".format(dept.total_base_salary or 0) }}</td>
+                    <td style="color: var(--accent-emerald);">₹{{ "{:,.2f}".format(dept.total_overtime_pay or 0) }}</td>
+                    <td>₹{{ "{:,.2f}".format(dept.total_allowances or 0) }}</td>
+                    <td><strong>₹{{ "{:,.2f}".format(dept.total_gross_pay or 0) }}</strong></td>
+                    <td style="color: var(--accent-rose);">₹{{ "{:,.2f}".format(dept.total_deductions or 0) }}</td>
+                    <td><strong style="color: #059669; font-size: 14px;">₹{{ "{:,.2f}".format(dept.total_net_pay or 0) }}</strong></td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 30px;">
+                        No departmental payroll data found. Process payroll first.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Tab 2: Employee-wise Yearly Total Earnings -->
+<div class="card">
+    <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
+        <div>
+            <h2><i class="fa-solid fa-chart-line"></i> Annual Employee Compensation Summary (Year: {{ current_year }})</h2>
+            <p style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+                Year-to-date cumulative gross earnings, statutory withholdings, and net remuneration
+            </p>
+        </div>
+        <form method="GET" action="{{ url_for('reports_index') }}" style="display: flex; gap: 8px; align-items: center;">
+            <label for="year" style="font-size: 13px; font-weight: 600;">Year:</label>
+            <select name="year" id="year" class="form-control" onchange="this.form.submit()" style="padding: 6px 12px;">
+                <option value="2026" {% if current_year == '2026' %}selected{% endif %}>2026</option>
+                <option value="2025" {% if current_year == '2025' %}selected{% endif %}>2025</option>
+            </select>
+        </form>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Emp ID</th>
+                    <th>Employee Name</th>
+                    <th>Department</th>
+                    <th>Designation</th>
+                    <th>Processed Periods</th>
+                    <th>Annual Gross Pay</th>
+                    <th>Annual Deductions</th>
+                    <th>Annual Net Salary</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for emp in yearly_reports %}
+                <tr>
+                    <td><strong>#{{ emp.employee_id }}</strong></td>
+                    <td style="font-weight: 700;">{{ emp.first_name }} {{ emp.last_name }}</td>
+                    <td><span class="badge badge-leave">{{ emp.dept_name }}</span></td>
+                    <td>{{ emp.position_title }}</td>
+                    <td><span class="badge badge-active">{{ emp.periods_processed }} Month(s)</span></td>
+                    <td>₹{{ "{:,.2f}".format(emp.yearly_gross_pay) }}</td>
+                    <td style="color: var(--accent-rose);">-₹{{ "{:,.2f}".format(emp.yearly_deductions) }}</td>
+                    <td><strong style="color: #059669; font-size: 14px;">₹{{ "{:,.2f}".format(emp.yearly_net_pay) }}</strong></td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 30px;">
+                        No processed periods found for year {{ current_year }}.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- SQL Lab Demonstration Guide Box -->
+<div class="card" style="background: #0f172a; color: #f8fafc;">
+    <div class="card-header" style="background: rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.1);">
+        <h3 style="color: #60a5fa;"><i class="fa-solid fa-database"></i> SQL Lab & Viva Reference Queries</h3>
+    </div>
+    <div class="card-body">
+        <p style="color: #94a3b8; font-size: 13px; margin-bottom: 16px;">
+            Copy-paste these ready-to-run queries directly into your SQLite / MySQL client or explain them in your lab viva.
+        </p>
+
+        <div style="margin-bottom: 20px;">
+            <h4 style="color: #38bdf8; font-size: 13.5px; margin-bottom: 6px;">1. Monthly Payroll Register Query:</h4>
+            <pre style="background: #1e293b; padding: 14px; border-radius: 8px; overflow-x: auto; color: #e2e8f0; font-size: 12.5px;"><code>SELECT p.payroll_id, e.first_name, e.last_name, d.dept_name, pos.title,
+       p.base_salary, p.leave_deduction, p.overtime_pay, p.total_allowances,
+       p.gross_pay, p.total_deductions, p.net_pay
+FROM payroll p
+JOIN employees e ON p.employee_id = e.employee_id
+JOIN departments d ON e.dept_id = d.dept_id
+JOIN positions pos ON e.position_id = pos.position_id
+WHERE p.period_start = '2026-09-01' AND p.period_end = '2026-09-30'
+ORDER BY p.payroll_id ASC;</code></pre>
+            <p style="font-size: 12px; color: #94a3b8; margin-top: 4px;"><em>Explanation: Multi-table JOIN combining employee profiles, positions, and departments to show itemized breakdown per employee for any billing month.</em></p>
+        </div>
+
+        <div>
+            <h4 style="color: #38bdf8; font-size: 13.5px; margin-bottom: 6px;">2. Department-wise Total Salary Expense:</h4>
+            <pre style="background: #1e293b; padding: 14px; border-radius: 8px; overflow-x: auto; color: #e2e8f0; font-size: 12.5px;"><code>SELECT d.dept_name,
+       COUNT(p.payroll_id) as total_employees,
+       SUM(p.gross_pay) as total_gross_expense,
+       SUM(p.total_deductions) as total_tax_and_deductions,
+       SUM(p.net_pay) as total_net_disbursed
+FROM departments d
+JOIN employees e ON d.dept_id = e.dept_id
+JOIN payroll p ON e.employee_id = p.employee_id
+GROUP BY d.dept_id, d.dept_name
+ORDER BY total_net_disbursed DESC;</code></pre>
+            <p style="font-size: 12px; color: #94a3b8; margin-top: 4px;"><em>Explanation: Aggregate SQL query utilizing <code>SUM()</code>, <code>COUNT()</code>, and <code>GROUP BY</code> to calculate organizational payroll expenditure per department.</em></p>
+        </div>
+    </div>
+</div>
+{% endblock %}

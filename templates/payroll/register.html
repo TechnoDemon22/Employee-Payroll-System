@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}Payroll Register - Apex Payroll{% endblock %}
+{% block header_title %}Monthly Payroll Register{% endblock %}
+{% block header_subtitle %}Comprehensive audit trail of processed salaries, allowances, and statutory withholdings{% endblock %}
+
+{% block top_actions %}
+    <a href="{{ url_for('payroll_run') }}" class="btn btn-primary">
+        <i class="fa-solid fa-play"></i> Run New Payroll
+    </a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
+        <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass icon"></i>
+            <input type="text" class="table-search-input" data-table="payrollRegisterTable" placeholder="Filter by employee, department...">
+        </div>
+        <div style="font-size: 13px; color: var(--text-secondary); font-weight: 600;">
+            Showing {{ records|length }} Processed Record(s)
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table" id="payrollRegisterTable">
+            <thead>
+                <tr>
+                    <th>Emp ID</th>
+                    <th>Employee</th>
+                    <th>Department</th>
+                    <th>Period</th>
+                    <th>Base Salary</th>
+                    <th>Leave Deduction</th>
+                    <th>OT Pay</th>
+                    <th>Allowances</th>
+                    <th>Gross Pay</th>
+                    <th>Total Deductions</th>
+                    <th>Net Salary</th>
+                    <th>Status</th>
+                    <th style="text-align: right;">Payslip</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in records %}
+                <tr>
+                    <td><strong>#{{ r.employee_id }}</strong></td>
+                    <td>
+                        <div style="font-weight: 700;">{{ r.first_name }} {{ r.last_name }}</div>
+                        <span style="font-size: 11px; color: var(--text-muted);">{{ r.position_title }}</span>
+                    </td>
+                    <td><span class="badge badge-leave">{{ r.dept_name }}</span></td>
+                    <td style="font-size: 12px; color: var(--text-secondary);">
+                        {{ r.period_start }} to {{ r.period_end }}
+                    </td>
+                    <td>₹{{ "{:,.2f}".format(r.base_salary) }}</td>
+                    <td style="color: var(--accent-rose);">
+                        {% if r.leave_deduction > 0 %}
+                            -₹{{ "{:,.2f}".format(r.leave_deduction) }}
+                            <div style="font-size: 10.5px; color: var(--text-muted);">({{ r.unpaid_leave_days }} days)</div>
+                        {% else %}
+                            ₹0.00
+                        {% endif %}
+                    </td>
+                    <td style="color: var(--accent-emerald);">
+                        {% if r.overtime_pay > 0 %}
+                            +₹{{ "{:,.2f}".format(r.overtime_pay) }}
+                            <div style="font-size: 10.5px; color: var(--text-muted);">({{ r.overtime_hours }} hrs)</div>
+                        {% else %}
+                            ₹0.00
+                        {% endif %}
+                    </td>
+                    <td style="color: var(--accent-emerald);">+₹{{ "{:,.2f}".format(r.total_allowances) }}</td>
+                    <td><strong>₹{{ "{:,.2f}".format(r.gross_pay) }}</strong></td>
+                    <td style="color: var(--accent-rose);">-₹{{ "{:,.2f}".format(r.total_deductions) }}</td>
+                    <td><strong style="color: #059669; font-size: 14px;">₹{{ "{:,.2f}".format(r.net_pay) }}</strong></td>
+                    <td><span class="badge badge-paid">{{ r.payment_status }}</span></td>
+                    <td style="text-align: right;">
+                        <a href="{{ url_for('payroll_payslip', payroll_id=r.payroll_id) }}" class="btn btn-secondary btn-sm" title="View Printable Payslip">
+                            <i class="fa-solid fa-file-invoice"></i> Payslip
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="13" style="text-align: center; color: var(--text-muted); padding: 30px;">
+                        No payroll records found. Click "Run New Payroll" to process a period.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

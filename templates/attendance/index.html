@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block title %}Daily Attendance Tracker - Apex Payroll{% endblock %}
+{% block header_title %}Daily Attendance Register{% endblock %}
+{% block header_subtitle %}Log employee shifts, absences, paid/unpaid leaves, and overtime hours{% endblock %}
+
+{% block top_actions %}
+    <form method="GET" action="{{ url_for('attendance_index') }}" style="display: flex; gap: 8px; align-items: center;">
+        <label for="att_date" style="font-size: 13px; font-weight: 600; color: var(--text-secondary);">Date:</label>
+        <input type="date" id="att_date" name="date" class="form-control" value="{{ selected_date }}" onchange="this.form.submit()" style="padding: 7px 12px;">
+    </form>
+{% endblock %}
+
+{% block content %}
+<form method="POST" action="{{ url_for('attendance_save_roster') }}">
+    <input type="hidden" name="date" value="{{ selected_date }}">
+
+    <div class="card">
+        <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
+            <h2><i class="fa-solid fa-clipboard-user"></i> Shift Attendance for {{ selected_date }}</h2>
+            <button type="submit" class="btn btn-primary btn-sm">
+                <i class="fa-solid fa-check-double"></i> Save All Attendance Entries
+            </button>
+        </div>
+
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Emp ID</th>
+                        <th>Employee</th>
+                        <th>Department</th>
+                        <th style="min-width: 220px;">Status *</th>
+                        <th style="width: 130px;">Overtime (Hours)</th>
+                        <th>Remarks / Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in attendance_list %}
+                    <tr>
+                        <td><strong>#{{ item.employee_id }}</strong></td>
+                        <td>
+                            <div style="font-weight: 700;">{{ item.first_name }} {{ item.last_name }}</div>
+                            <span style="font-size: 11.5px; color: var(--text-muted);">{{ item.position_title }}</span>
+                        </td>
+                        <td><span class="badge badge-leave">{{ item.dept_name }}</span></td>
+                        <td>
+                            <select name="status_{{ item.employee_id }}" class="form-control" style="padding: 6px 10px; font-size: 13px;">
+                                <option value="PRESENT" {% if item.status == 'PRESENT' %}selected{% endif %}>🟢 PRESENT (Full Day)</option>
+                                <option value="HALF_DAY" {% if item.status == 'HALF_DAY' %}selected{% endif %}>🟡 HALF DAY (0.5 Day)</option>
+                                <option value="PAID_LEAVE" {% if item.status == 'PAID_LEAVE' %}selected{% endif %}>🔵 PAID LEAVE (Approved)</option>
+                                <option value="UNPAID_LEAVE" {% if item.status == 'UNPAID_LEAVE' %}selected{% endif %}>🔴 UNPAID LEAVE (Deducted)</option>
+                                <option value="ABSENT" {% if item.status == 'ABSENT' %}selected{% endif %}>❌ ABSENT (Deducted)</option>
+                            </select>
+                        </td>
+                        <td>
+                            <input type="number" step="0.5" min="0" max="12" name="overtime_{{ item.employee_id }}" 
+                                   class="form-control" value="{{ item.overtime_hours }}" style="padding: 6px 10px;" placeholder="0.0">
+                        </td>
+                        <td>
+                            <input type="text" name="notes_{{ item.employee_id }}" 
+                                   class="form-control" value="{{ item.notes }}" style="padding: 6px 10px;" placeholder="Optional notes (e.g., project sprint)">
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 30px;">
+                            No active employees found to log attendance.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card-body" style="border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+            <div style="font-size: 13px; color: var(--text-secondary);">
+                <i class="fa-solid fa-circle-info"></i> Note: Full days and Paid leaves incur zero deduction. Half days deduct 0.5 daily rate. Unpaid/Absences deduct full daily rate.
+            </div>
+            <button type="submit" class="btn btn-primary">
+                <i class="fa-solid fa-check-double"></i> Save All Attendance Entries
+            </button>
+        </div>
+    </div>
+</form>
+{% endblock %}

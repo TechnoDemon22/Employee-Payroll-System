@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Apex Employee Payroll System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+    <div class="auth-wrapper">
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="logo-badge">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <h2>Employee Payroll System</h2>
+                <p>DBMS & Python Mini-Project Portal</p>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-container">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }}">
+                                <span><i class="fa-solid fa-circle-exclamation"></i> {{ message }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <form action="{{ url_for('login') }}" method="POST">
+                <div class="form-group">
+                    <label for="username"><i class="fa-solid fa-user"></i> Username</label>
+                    <input type="text" id="username" name="username" class="form-control" placeholder="Enter username (e.g., admin)" required autofocus>
+                </div>
+
+                <div class="form-group">
+                    <label for="password"><i class="fa-solid fa-key"></i> Password</label>
+                    <input type="password" id="password" name="password" class="form-control" placeholder="Enter password (e.g., admin123)" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 12px; padding: 12px;">
+                    <i class="fa-solid fa-right-to-bracket"></i> Sign In to Portal
+                </button>
+            </form>
+
+            <div class="auth-hint">
+                <p><strong><i class="fa-solid fa-lightbulb"></i> Demo Credentials:</strong></p>
+                <p><strong>Admin:</strong> <code>admin</code> / <code>admin123</code> (Full CRUD & Payroll)</p>
+                <p><strong>HR Manager:</strong> <code>hr_manager</code> / <code>hr123</code> (Attendance & Records)</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

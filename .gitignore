@@ -1,0 +1,13 @@
+# Local database (made on first run; reset with "python database.py")
+payroll.db
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Secrets and editor files
+.env
+.vscode/
+.idea/

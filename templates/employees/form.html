@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ 'Edit Employee' if employee else 'Add New Employee' }} - Apex Payroll{% endblock %}
+{% block header_title %}{{ 'Edit Employee Record' if employee else 'Create New Employee Profile' }}{% endblock %}
+{% block header_subtitle %}{{ 'Update profile information and departmental allocations' if employee else 'Fill in personnel and compensation tier details' }}{% endblock %}
+
+{% block top_actions %}
+    <a href="{{ url_for('employees_list') }}" class="btn btn-secondary">
+        <i class="fa-solid fa-arrow-left"></i> Back to Directory
+    </a>
+{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 900px; margin: 0 auto;">
+    <div class="card-header">
+        <h2><i class="fa-solid fa-id-card"></i> Personnel Information</h2>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('employee_edit', emp_id=employee.employee_id) if employee else url_for('employee_add') }}">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="first_name">First Name *</label>
+                    <input type="text" id="first_name" name="first_name" class="form-control" value="{{ employee.first_name if employee else '' }}" required placeholder="e.g., Rajesh">
+                </div>
+
+                <div class="form-group">
+                    <label for="last_name">Last Name *</label>
+                    <input type="text" id="last_name" name="last_name" class="form-control" value="{{ employee.last_name if employee else '' }}" required placeholder="e.g., Kumar">
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Corporate Email Address *</label>
+                    <input type="email" id="email" name="email" class="form-control" value="{{ employee.email if employee else '' }}" required placeholder="e.g., rajesh.kumar@apex.com">
+                </div>
+
+                <div class="form-group">
+                    <label for="phone">Contact Number</label>
+                    <input type="tel" id="phone" name="phone" class="form-control" value="{{ employee.phone if employee else '' }}" placeholder="e.g., 9876543210">
+                </div>
+
+                <div class="form-group">
+                    <label for="hire_date">Date of Joining (Hire Date) *</label>
+                    <input type="date" id="hire_date" name="hire_date" class="form-control" value="{{ employee.hire_date if employee else '' }}" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="status">Employment Status *</label>
+                    <select id="status" name="status" class="form-control" required>
+                        <option value="ACTIVE" {% if employee and employee.status == 'ACTIVE' %}selected{% endif %}>Active</option>
+                        <option value="ON_LEAVE" {% if employee and employee.status == 'ON_LEAVE' %}selected{% endif %}>On Leave</option>
+                        <option value="TERMINATED" {% if employee and employee.status == 'TERMINATED' %}selected{% endif %}>Terminated</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="dept_id">Department Allocation *</label>
+                    <select id="dept_id" name="dept_id" class="form-control" required>
+                        <option value="" disabled {% if not employee %}selected{% endif %}>Select Department</option>
+                        {% for d in departments %}
+                            <option value="{{ d.dept_id }}" {% if employee and employee.dept_id == d.dept_id %}selected{% endif %}>
+                                {{ d.dept_name }} ({{ d.location }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="position_id">Job Role / Position *</label>
+                    <select id="position_id" name="position_id" class="form-control" required>
+                        <option value="" disabled {% if not employee %}selected{% endif %}>Select Position</option>
+                        {% for p in positions %}
+                            <option value="{{ p.position_id }}" {% if employee and employee.position_id == p.position_id %}selected{% endif %}>
+                                {{ p.title }} — Base: ₹{{ "{:,.2f}".format(p.base_salary) }} (OT: ₹{{ p.hourly_overtime_rate }}/hr)
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div style="margin-top: 30px; display: flex; justify-content: flex-end; gap: 12px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+                <a href="{{ url_for('employees_list') }}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-floppy-disk"></i> {{ 'Update Employee' if employee else 'Save Employee' }}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

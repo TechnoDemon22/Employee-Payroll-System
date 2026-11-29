@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+
+{% block title %}Employees Directory - Apex Payroll{% endblock %}
+{% block header_title %}Employees Directory{% endblock %}
+{% block header_subtitle %}Manage personnel records, job titles, and compensation profiles{% endblock %}
+
+{% block top_actions %}
+    <a href="{{ url_for('employee_add') }}" class="btn btn-primary">
+        <i class="fa-solid fa-user-plus"></i> Add New Employee
+    </a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
+        <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass icon"></i>
+            <input type="text" class="table-search-input" data-table="employeesTable" placeholder="Search by name, email, department...">
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <form method="GET" action="{{ url_for('employees_list') }}" style="display: flex; gap: 8px;">
+                <select name="status" class="form-control" onchange="this.form.submit()" style="padding: 7px 12px; font-size: 13px;">
+                    <option value="ALL" {% if current_status == 'ALL' %}selected{% endif %}>All Statuses</option>
+                    <option value="ACTIVE" {% if current_status == 'ACTIVE' %}selected{% endif %}>Active</option>
+                    <option value="ON_LEAVE" {% if current_status == 'ON_LEAVE' %}selected{% endif %}>On Leave</option>
+                    <option value="TERMINATED" {% if current_status == 'TERMINATED' %}selected{% endif %}>Terminated</option>
+                </select>
+            </form>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table" id="employeesTable">
+            <thead>
+                <tr>
+                    <th>Emp ID</th>
+                    <th>Full Name</th>
+                    <th>Email & Contact</th>
+                    <th>Department</th>
+                    <th>Position Title</th>
+                    <th>Base Salary</th>
+                    <th>Status</th>
+                    <th style="text-align: right;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for emp in employees %}
+                <tr>
+                    <td><strong>#{{ emp.employee_id }}</strong></td>
+                    <td>
+                        <div style="font-weight: 700; color: var(--text-primary);">{{ emp.first_name }} {{ emp.last_name }}</div>
+                        <span style="font-size: 11px; color: var(--text-muted);">Joined {{ emp.hire_date }}</span>
+                    </td>
+                    <td>
+                        <div><i class="fa-regular fa-envelope" style="color: var(--text-muted); font-size: 11px;"></i> {{ emp.email }}</div>
+                        <div style="font-size: 12px; color: var(--text-secondary);"><i class="fa-solid fa-phone" style="color: var(--text-muted); font-size: 11px;"></i> {{ emp.phone or 'N/A' }}</div>
+                    </td>
+                    <td><span class="badge badge-leave">{{ emp.dept_name }}</span></td>
+                    <td>{{ emp.position_title }}</td>
+                    <td><strong>₹{{ "{:,.2f}".format(emp.base_salary) }}</strong></td>
+                    <td>
+                        {% if emp.status == 'ACTIVE' %}
+                            <span class="badge badge-active"><i class="fa-solid fa-circle-check"></i> Active</span>
+                        {% elif emp.status == 'ON_LEAVE' %}
+                            <span class="badge badge-half"><i class="fa-solid fa-circle-pause"></i> On Leave</span>
+                        {% else %}
+                            <span class="badge badge-absent"><i class="fa-solid fa-circle-xmark"></i> Terminated</span>
+                        {% endif %}
+                    </td>
+                    <td style="text-align: right;">
+                        <div style="display: inline-flex; gap: 6px;">
+                            <a href="{{ url_for('employee_allowances_config', emp_id=emp.employee_id) }}" class="btn btn-secondary btn-sm" title="Configure Allowances & Deductions">
+                                <i class="fa-solid fa-sliders"></i> Pay Config
+                            </a>
+                            <a href="{{ url_for('employee_edit', emp_id=emp.employee_id) }}" class="btn btn-secondary btn-sm" title="Edit Employee">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </a>
+                            <form action="{{ url_for('employee_delete', emp_id=emp.employee_id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete employee {{ emp.first_name }} {{ emp.last_name }}?');" style="display: inline;">
+                                <button type="submit" class="btn btn-secondary btn-sm" style="color: var(--accent-rose);" title="Delete Employee">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 30px;">
+                        No employees found matching filter criteria.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

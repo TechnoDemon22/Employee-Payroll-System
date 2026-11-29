@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Employee Payroll System{% endblock %} - HR & Payroll Portal</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-badge">
+                    <i class="fa-solid fa-calculator"></i>
+                </div>
+                <div class="brand-text">
+                    <h2>Apex Payroll</h2>
+                    <span>Enterprise Portal</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section-title">Core Operations</div>
+                <a href="{{ url_for('dashboard') }}" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}">
+                    <span class="icon"><i class="fa-solid fa-chart-pie"></i></span>
+                    <span>Dashboard</span>
+                </a>
+                <a href="{{ url_for('employees_list') }}" class="nav-item {% if active_page == 'employees' %}active{% endif %}">
+                    <span class="icon"><i class="fa-solid fa-users"></i></span>
+                    <span>Employees</span>
+                </a>
+                <a href="{{ url_for('attendance_index') }}" class="nav-item {% if active_page == 'attendance' %}active{% endif %}">
+                    <span class="icon"><i class="fa-solid fa-calendar-check"></i></span>
+                    <span>Attendance</span>
+                </a>
+
+                <div class="nav-section-title">Payroll Engine</div>
+                <a href="{{ url_for('payroll_run') }}" class="nav-item {% if active_page == 'payroll_run' %}active{% endif %}">
+                    <span class="icon"><i class="fa-solid fa-money-bill-transfer"></i></span>
+                    <span>Run Payroll</span>
+                </a>
+                <a href="{{ url_for('payroll_register') }}" class="nav-item {% if active_page == 'payroll_register' %}active{% endif %}">
+                    <span class="icon"><i class="fa-solid fa-file-invoice-dollar"></i></span>
+                    <span>Payroll Register</span>
+                </a>
+
+                <div class="nav-section-title">Analytics & Lab</div>
+                <a href="{{ url_for('reports_index') }}" class="nav-item {% if active_page == 'reports' %}active{% endif %}">
+                    <span class="icon"><i class="fa-solid fa-chart-column"></i></span>
+                    <span>Reports & Audits</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-profile">
+                    <div class="avatar">{{ session.get('username', 'U')[0].upper() }}</div>
+                    <div class="user-info">
+                        <div class="username">{{ session.get('username', 'User') }}</div>
+                        <span class="role-badge">{{ session.get('role', 'GUEST') }}</span>
+                    </div>
+                </div>
+                <a href="{{ url_for('logout') }}" class="btn-logout" title="Logout">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="main-wrapper">
+            <header class="top-bar">
+                <div class="page-title">
+                    <h1>{% block header_title %}Dashboard{% endblock %}</h1>
+                    <p>{% block header_subtitle %}Overview & Key Metrics{% endblock %}</p>
+                </div>
+                <div class="top-actions">
+                    {% block top_actions %}{% endblock %}
+                </div>
+            </header>
+
+            <div class="content-body">
+                <!-- Flash Notification Banners -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div class="flash-container">
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category }}">
+                                    <span>
+                                        {% if category == 'success' %}
+                                            <i class="fa-solid fa-circle-check"></i>
+                                        {% elif category == 'danger' %}
+                                            <i class="fa-solid fa-triangle-exclamation"></i>
+                                        {% else %}
+                                            <i class="fa-solid fa-circle-info"></i>
+                                        {% endif %}
+                                        {{ message }}
+                                    </span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+                <!-- Child template content -->
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}Run Monthly Payroll - Apex Payroll{% endblock %}
+{% block header_title %}Execute Payroll Batch{% endblock %}
+{% block header_subtitle %}Automated computation of base pay, overtime, allowances, unpaid leave deductions, and net salary{% endblock %}
+
+{% block top_actions %}
+    <a href="{{ url_for('payroll_register') }}" class="btn btn-secondary">
+        <i class="fa-solid fa-list-check"></i> View Payroll Register
+    </a>
+{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 0 auto;">
+    <div class="card">
+        <div class="card-header">
+            <h2><i class="fa-solid fa-gears"></i> Payroll Processing Engine</h2>
+        </div>
+        <div class="card-body">
+            <p style="color: var(--text-secondary); margin-bottom: 24px; font-size: 13.5px;">
+                Selecting a billing period will pull attendance records, compute prorated deductions for unpaid leaves/half-days, add overtime pay at 1.5× hourly rate, calculate individual allowances & deductions, and record itemized breakdowns.
+            </p>
+
+            <form method="POST" action="{{ url_for('payroll_run') }}">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="period_start">Period Start Date *</label>
+                        <input type="date" id="period_start" name="period_start" class="form-control" value="{{ default_start }}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="period_end">Period End Date *</label>
+                        <input type="date" id="period_end" name="period_end" class="form-control" value="{{ default_end }}" required>
+                    </div>
+
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label for="dept_id">Filter by Department (Optional)</label>
+                        <select id="dept_id" name="dept_id" class="form-control">
+                            <option value="ALL">All Departments (Entire Organization)</option>
+                            {% for d in departments %}
+                                <option value="{{ d.dept_id }}">{{ d.dept_name }} ({{ d.location }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Computation Formula Summary Box -->
+                <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 18px; margin: 24px 0;">
+                    <h4 style="font-size: 13px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px;">
+                        <i class="fa-solid fa-calculator" style="color: var(--primary);"></i> Payroll Calculation Algorithm
+                    </h4>
+                    <ul style="padding-left: 20px; font-size: 12.5px; color: var(--text-secondary); line-height: 1.6;">
+                        <li><strong>Daily Rate</strong> = <code>Base Salary / 30 Standard Working Days</code></li>
+                        <li><strong>Unpaid Leave Deduction</strong> = <code>Unpaid Days × Daily Rate</code></li>
+                        <li><strong>Overtime Pay</strong> = <code>Overtime Hours × Hourly Rate × 1.5</code></li>
+                        <li><strong>Gross Pay</strong> = <code>(Base Salary - Leave Deduction) + Overtime Pay + Allowances</code></li>
+                        <li><strong>Net Salary</strong> = <code>Gross Pay - Statutory Deductions (PF, Tax, Insurance, PT)</code></li>
+                    </ul>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 12px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary" onclick="return confirm('Process payroll for selected period? Existing records for this period will be updated.');">
+                        <i class="fa-solid fa-bolt"></i> Compute & Finalize Payroll
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

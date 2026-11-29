@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - Employee Payroll System{% endblock %}
+{% block header_title %}System Overview{% endblock %}
+{% block header_subtitle %}Real-time human resources and payroll disbursement statistics{% endblock %}
+
+{% block top_actions %}
+    <a href="{{ url_for('payroll_run') }}" class="btn btn-primary">
+        <i class="fa-solid fa-play"></i> Run Payroll
+    </a>
+{% endblock %}
+
+{% block content %}
+<!-- Metric KPI Cards -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon indigo">
+            <i class="fa-solid fa-users"></i>
+        </div>
+        <div class="stat-info">
+            <h3>{{ stats.active_employees }}</h3>
+            <p>Active Employees</p>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon emerald">
+            <i class="fa-solid fa-building"></i>
+        </div>
+        <div class="stat-info">
+            <h3>{{ stats.departments_count }}</h3>
+            <p>Departments</p>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon amber">
+            <i class="fa-solid fa-sack-dollar"></i>
+        </div>
+        <div class="stat-info">
+            <h3>₹{{ "{:,.2f}".format(stats.total_disbursed) }}</h3>
+            <p>Total Disbursed (Net)</p>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon rose">
+            <i class="fa-solid fa-clock-rotate-left"></i>
+        </div>
+        <div class="stat-info">
+            <h3>{{ stats.payroll_processed_count }}</h3>
+            <p>Payrolls Finalized</p>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions Banner -->
+<div class="card" style="background: linear-gradient(135deg, #1e1b4b, #312e81); color: #fff; margin-bottom: 24px;">
+    <div class="card-body" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+        <div>
+            <h3 style="color: #fff; font-size: 18px; margin-bottom: 4px;">Quick Operations</h3>
+            <p style="color: #c7d2fe; font-size: 13px;">Execute daily administrative workflows or run monthly salary calculations.</p>
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <a href="{{ url_for('employee_add') }}" class="btn btn-secondary btn-sm" style="color: #0f172a;">
+                <i class="fa-solid fa-user-plus"></i> New Employee
+            </a>
+            <a href="{{ url_for('attendance_index') }}" class="btn btn-secondary btn-sm" style="color: #0f172a;">
+                <i class="fa-solid fa-clipboard-user"></i> Log Attendance
+            </a>
+            <a href="{{ url_for('payroll_run') }}" class="btn btn-primary btn-sm">
+                <i class="fa-solid fa-calculator"></i> Run Payroll
+            </a>
+            <a href="{{ url_for('reports_index') }}" class="btn btn-secondary btn-sm" style="color: #0f172a;">
+                <i class="fa-solid fa-chart-line"></i> View Reports
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Payroll Disbursals Table -->
+<div class="card">
+    <div class="card-header">
+        <h2><i class="fa-solid fa-receipt"></i> Recent Payroll Batches</h2>
+        <a href="{{ url_for('payroll_register') }}" class="btn btn-secondary btn-sm">View All Records</a>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Emp ID</th>
+                    <th>Employee Name</th>
+                    <th>Department</th>
+                    <th>Period</th>
+                    <th>Gross Pay</th>
+                    <th>Deductions</th>
+                    <th>Net Salary</th>
+                    <th>Status</th>
+                    <th>Payslip</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in recent_payrolls %}
+                <tr>
+                    <td><strong>#{{ row.employee_id }}</strong></td>
+                    <td>{{ row.first_name }} {{ row.last_name }}</td>
+                    <td>{{ row.dept_name }}</td>
+                    <td><span style="font-size: 12px; color: var(--text-secondary);">{{ row.period_start }} to {{ row.period_end }}</span></td>
+                    <td>₹{{ "{:,.2f}".format(row.gross_pay) }}</td>
+                    <td style="color: var(--accent-rose);">₹{{ "{:,.2f}".format(row.total_deductions) }}</td>
+                    <td><strong style="color: #059669;">₹{{ "{:,.2f}".format(row.net_pay) }}</strong></td>
+                    <td><span class="badge badge-paid">{{ row.payment_status }}</span></td>
+                    <td>
+                        <a href="{{ url_for('payroll_payslip', payroll_id=row.payroll_id) }}" class="btn btn-secondary btn-sm">
+                            <i class="fa-solid fa-file-pdf"></i> Payslip
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9" style="text-align: center; color: var(--text-muted); padding: 30px;">
+                        No payroll batches processed yet. Click "Run Payroll" to generate records.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

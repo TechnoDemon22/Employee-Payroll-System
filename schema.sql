@@ -1,0 +1,151 @@
+-- ============================================================================
+-- EMPLOYEE PAYROLL SYSTEM - DATABASE SCHEMA (3NF NORMALIZED)
+-- Compatible with both SQLite and MySQL
+-- ============================================================================
+
+DROP TABLE IF EXISTS payroll_items;
+DROP TABLE IF EXISTS payroll;
+DROP TABLE IF EXISTS employee_deductions;
+DROP TABLE IF EXISTS deductions;
+DROP TABLE IF EXISTS employee_allowances;
+DROP TABLE IF EXISTS allowances;
+DROP TABLE IF EXISTS attendance;
+DROP TABLE IF EXISTS users;
+DROP TABLE IF EXISTS employees;
+DROP TABLE IF EXISTS positions;
+DROP TABLE IF EXISTS departments;
+
+-- 1. DEPARTMENTS TABLE
+CREATE TABLE IF NOT EXISTS departments (
+    dept_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    dept_name VARCHAR(100) NOT NULL UNIQUE,
+    location VARCHAR(100) NOT NULL
+);
+
+-- 2. POSITIONS (JOB ROLES) TABLE
+CREATE TABLE IF NOT EXISTS positions (
+    position_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title VARCHAR(100) NOT NULL UNIQUE,
+    base_salary DECIMAL(10,2) NOT NULL CHECK (base_salary >= 0),
+    hourly_overtime_rate DECIMAL(10,2) NOT NULL DEFAULT 0.0 CHECK (hourly_overtime_rate >= 0)
+);
+
+-- 3. EMPLOYEES TABLE
+CREATE TABLE IF NOT EXISTS employees (
+    employee_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    first_name VARCHAR(50) NOT NULL,
+    last_name VARCHAR(50) NOT NULL,
+    email VARCHAR(100) NOT NULL UNIQUE,
+    phone VARCHAR(20),
+    hire_date DATE NOT NULL,
+    dept_id INTEGER NOT NULL,
+    position_id INTEGER NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'ON_LEAVE', 'TERMINATED')),
+    FOREIGN KEY (dept_id) REFERENCES departments(dept_id) ON DELETE RESTRICT,
+    FOREIGN KEY (position_id) REFERENCES positions(position_id) ON DELETE RESTRICT
+);
+
+-- 4. SYSTEM USERS (AUTHENTICATION & ROLES)
+CREATE TABLE IF NOT EXISTS users (
+    user_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    role VARCHAR(20) NOT NULL CHECK (role IN ('ADMIN', 'HR')),
+    employee_id INTEGER,
+    is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (employee_id) REFERENCES employees(employee_id) ON DELETE SET NULL
+);
+
+-- 5. ATTENDANCE TABLE
+CREATE TABLE IF NOT EXISTS attendance (
+    attendance_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    employee_id INTEGER NOT NULL,
+    date DATE NOT NULL,
+    status VARCHAR(20) NOT NULL CHECK (status IN ('PRESENT', 'ABSENT', 'HALF_DAY', 'PAID_LEAVE', 'UNPAID_LEAVE')),
+    overtime_hours DECIMAL(4,2) NOT NULL DEFAULT 0.0 CHECK (overtime_hours >= 0),
+    notes VARCHAR(255),
+    FOREIGN KEY (employee_id) REFERENCES employees(employee_id) ON DELETE CASCADE,
+    UNIQUE (employee_id, date)
+);
+
+-- 6. ALLOWANCES MASTER TABLE
+CREATE TABLE IF NOT EXISTS allowances (
+    allowance_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name VARCHAR(100) NOT NULL UNIQUE,
+    description TEXT,
+    is_percentage INTEGER NOT NULL DEFAULT 0 CHECK (is_percentage IN (0, 1)),
+    default_value DECIMAL(10,2) NOT NULL DEFAULT 0.0 CHECK (default_value >= 0)
+);
+
+-- 7. EMPLOYEE ALLOWANCES MAPPING (MANY-TO-MANY)
+CREATE TABLE IF NOT EXISTS employee_allowances (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    employee_id INTEGER NOT NULL,
+    allowance_id INTEGER NOT NULL,
+    custom_amount DECIMAL(10,2) NOT NULL CHECK (custom_amount >= 0),
+    FOREIGN KEY (employee_id) REFERENCES employees(employee_id) ON DELETE CASCADE,
+    FOREIGN KEY (allowance_id) REFERENCES allowances(allowance_id) ON DELETE CASCADE,
+    UNIQUE (employee_id, allowance_id)
+);
+
+-- 8. DEDUCTIONS MASTER TABLE
+CREATE TABLE IF NOT EXISTS deductions (
+    deduction_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name VARCHAR(100) NOT NULL UNIQUE,
+    description TEXT,
+    is_percentage INTEGER NOT NULL DEFAULT 0 CHECK (is_percentage IN (0, 1)),
+    default_value DECIMAL(10,2) NOT NULL DEFAULT 0.0 CHECK (default_value >= 0)
+);
+
+-- 9. EMPLOYEE DEDUCTIONS MAPPING (MANY-TO-MANY)
+CREATE TABLE IF NOT EXISTS employee_deductions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    employee_id INTEGER NOT NULL,
+    deduction_id INTEGER NOT NULL,
+    custom_amount DECIMAL(10,2) NOT NULL CHECK (custom_amount >= 0),
+    FOREIGN KEY (employee_id) REFERENCES employees(employee_id) ON DELETE CASCADE,
+    FOREIGN KEY (deduction_id) REFERENCES deductions(deduction_id) ON DELETE CASCADE,
+    UNIQUE (employee_id, deduction_id)
+);
+
+-- 10. PAYROLL PROCESSED PERIOD TABLE
+CREATE TABLE IF NOT EXISTS payroll (
+    payroll_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    employee_id INTEGER NOT NULL,
+    period_start DATE NOT NULL,
+    period_end DATE NOT NULL,
+    working_days INTEGER NOT NULL DEFAULT 30 CHECK (working_days > 0),
+    days_present DECIMAL(4,1) NOT NULL DEFAULT 0 CHECK (days_present >= 0),
+    unpaid_leave_days DECIMAL(4,1) NOT NULL DEFAULT 0 CHECK (unpaid_leave_days >= 0),
+    base_salary DECIMAL(10,2) NOT NULL CHECK (base_salary >= 0),
+    leave_deduction DECIMAL(10,2) NOT NULL DEFAULT 0.0 CHECK (leave_deduction >= 0),
+    overtime_hours DECIMAL(5,2) NOT NULL DEFAULT 0.0 CHECK (overtime_hours >= 0),
+    overtime_pay DECIMAL(10,2) NOT NULL DEFAULT 0.0 CHECK (overtime_pay >= 0),
+    total_allowances DECIMAL(10,2) NOT NULL DEFAULT 0.0 CHECK (total_allowances >= 0),
+    gross_pay DECIMAL(10,2) NOT NULL CHECK (gross_pay >= 0),
+    total_deductions DECIMAL(10,2) NOT NULL DEFAULT 0.0 CHECK (total_deductions >= 0),
+    net_pay DECIMAL(10,2) NOT NULL CHECK (net_pay >= 0),
+    payment_status VARCHAR(20) NOT NULL DEFAULT 'PAID' CHECK (payment_status IN ('PENDING', 'PAID', 'CANCELLED')),
+    processed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (employee_id) REFERENCES employees(employee_id) ON DELETE CASCADE,
+    UNIQUE (employee_id, period_start, period_end)
+);
+
+-- 11. PAYROLL ITEMIZED DETAILS TABLE (FOR TRANSPARENT PAYSLIP BREAKDOWN)
+CREATE TABLE IF NOT EXISTS payroll_items (
+    item_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    payroll_id INTEGER NOT NULL,
+    item_type VARCHAR(20) NOT NULL CHECK (item_type IN ('ALLOWANCE', 'DEDUCTION', 'OVERTIME', 'LEAVE_PENALTY')),
+    item_name VARCHAR(100) NOT NULL,
+    amount DECIMAL(10,2) NOT NULL,
+    FOREIGN KEY (payroll_id) REFERENCES payroll(payroll_id) ON DELETE CASCADE
+);
+
+-- ============================================================================
+-- PERFORMANCE INDEXES (FOR FREQUENTLY SEARCHED / FILTERED FIELDS)
+-- ============================================================================
+CREATE INDEX IF NOT EXISTS idx_employees_dept ON employees(dept_id);
+CREATE INDEX IF NOT EXISTS idx_attendance_emp_date ON attendance(employee_id, date);
+CREATE INDEX IF NOT EXISTS idx_payroll_emp_period ON payroll(employee_id, period_start, period_end);
+CREATE INDEX IF NOT EXISTS idx_payroll_dates ON payroll(period_start, period_end);
