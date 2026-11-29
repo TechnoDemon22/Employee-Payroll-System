@@ -1,6 +1,6 @@
 -- ============================================================================
 -- EMPLOYEE PAYROLL SYSTEM - DATABASE SCHEMA (3NF NORMALIZED)
--- Compatible with both SQLite and MySQL
+-- SQLite version. schema_mysql.sql has the same tables in MySQL syntax.
 -- ============================================================================
 
 DROP TABLE IF EXISTS payroll_items;
@@ -74,11 +74,14 @@ CREATE TABLE IF NOT EXISTS allowances (
     allowance_id INTEGER PRIMARY KEY AUTOINCREMENT,
     name VARCHAR(100) NOT NULL UNIQUE,
     description TEXT,
+    -- 0 = fixed rupee amount, 1 = percentage of the basic salary earned that month
     is_percentage INTEGER NOT NULL DEFAULT 0 CHECK (is_percentage IN (0, 1)),
-    default_value DECIMAL(10,2) NOT NULL DEFAULT 0.0 CHECK (default_value >= 0)
+    default_value DECIMAL(10,2) NOT NULL DEFAULT 0.0 CHECK (default_value >= 0),
+    CHECK (is_percentage = 0 OR default_value <= 100)
 );
 
 -- 7. EMPLOYEE ALLOWANCES MAPPING (MANY-TO-MANY)
+-- custom_amount is in rupees for fixed items and a percentage for percentage items
 CREATE TABLE IF NOT EXISTS employee_allowances (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     employee_id INTEGER NOT NULL,
@@ -94,11 +97,16 @@ CREATE TABLE IF NOT EXISTS deductions (
     deduction_id INTEGER PRIMARY KEY AUTOINCREMENT,
     name VARCHAR(100) NOT NULL UNIQUE,
     description TEXT,
+    -- 0 = fixed rupee amount, 1 = percentage (of the base named in percent_of)
     is_percentage INTEGER NOT NULL DEFAULT 0 CHECK (is_percentage IN (0, 1)),
-    default_value DECIMAL(10,2) NOT NULL DEFAULT 0.0 CHECK (default_value >= 0)
+    -- BASIC = basic salary earned that month (used for PF), GROSS = gross pay (used for TDS)
+    percent_of VARCHAR(10) NOT NULL DEFAULT 'BASIC' CHECK (percent_of IN ('BASIC', 'GROSS')),
+    default_value DECIMAL(10,2) NOT NULL DEFAULT 0.0 CHECK (default_value >= 0),
+    CHECK (is_percentage = 0 OR default_value <= 100)
 );
 
 -- 9. EMPLOYEE DEDUCTIONS MAPPING (MANY-TO-MANY)
+-- custom_amount is in rupees for fixed items and a percentage for percentage items
 CREATE TABLE IF NOT EXISTS employee_deductions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     employee_id INTEGER NOT NULL,
@@ -126,8 +134,10 @@ CREATE TABLE IF NOT EXISTS payroll (
     gross_pay DECIMAL(10,2) NOT NULL CHECK (gross_pay >= 0),
     total_deductions DECIMAL(10,2) NOT NULL DEFAULT 0.0 CHECK (total_deductions >= 0),
     net_pay DECIMAL(10,2) NOT NULL CHECK (net_pay >= 0),
-    payment_status VARCHAR(20) NOT NULL DEFAULT 'PAID' CHECK (payment_status IN ('PENDING', 'PAID', 'CANCELLED')),
+    -- New payroll is PENDING until an admin approves it; PAID records are locked
+    payment_status VARCHAR(20) NOT NULL DEFAULT 'PENDING' CHECK (payment_status IN ('PENDING', 'PAID')),
     processed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    paid_at TIMESTAMP NULL,
     FOREIGN KEY (employee_id) REFERENCES employees(employee_id) ON DELETE CASCADE,
     UNIQUE (employee_id, period_start, period_end)
 );

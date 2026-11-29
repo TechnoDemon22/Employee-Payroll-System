@@ -1,3 +1,4 @@
 flask>=3.0.0
-reportlab>=4.0.0
 werkzeug>=3.0.0
+# Only needed when USE_MYSQL = True in config.py ([rsa] lets it sign in to MySQL 8)
+pymysql[rsa]>=1.1.0

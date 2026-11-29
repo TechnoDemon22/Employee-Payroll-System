@@ -70,42 +70,45 @@ INSERT INTO employee_allowances (employee_id, allowance_id, custom_amount) VALUE
 (6, 4, 1000.00);
 
 -- 7. DEDUCTIONS MASTER
-INSERT INTO deductions (deduction_id, name, description, is_percentage, default_value) VALUES
-(1, 'Provident Fund (PF)', 'Statutory retirement contribution scheme', 0, 3600.00),
-(2, 'Income Tax (TDS)', 'Monthly tax deducted at source', 0, 4500.00),
-(3, 'Health Insurance Scheme', 'Group health policy premium contribution', 0, 1200.00),
-(4, 'Professional Tax (PT)', 'State government professional employment tax', 0, 200.00);
+-- PF is 12% of the basic salary earned that month (statutory employee share).
+-- TDS is a percentage of gross pay; HR sets each person's rate from their tax bracket.
+INSERT INTO deductions (deduction_id, name, description, is_percentage, percent_of, default_value) VALUES
+(1, 'Provident Fund (PF)', 'Employee share of provident fund: 12% of basic salary', 1, 'BASIC', 12.00),
+(2, 'Income Tax (TDS)', 'Monthly tax deducted at source, as a percentage of gross pay', 1, 'GROSS', 5.00),
+(3, 'Health Insurance Scheme', 'Group health policy premium contribution', 0, 'BASIC', 1200.00),
+(4, 'Professional Tax (PT)', 'State government professional employment tax', 0, 'BASIC', 200.00);
 
 -- 8. EMPLOYEE DEDUCTIONS MAPPINGS
--- Rahul: PF 6000, TDS 7500, Health 1500, PT 200 (Total: 15,200)
+-- PF and TDS values are percentages; Health Insurance and PT are rupees.
+-- Rahul: PF 12% of basic, TDS 7.5% of gross, Health 1500, PT 200
 INSERT INTO employee_deductions (employee_id, deduction_id, custom_amount) VALUES
-(1, 1, 6000.00),
-(1, 2, 7500.00),
+(1, 1, 12.00),
+(1, 2, 7.50),
 (1, 3, 1500.00),
 (1, 4, 200.00),
--- Priya: PF 3600, TDS 2500, Health 1000, PT 200 (Total: 7,300)
-(2, 1, 3600.00),
-(2, 2, 2500.00),
+-- Priya: PF 12%, TDS 4%, Health 1000, PT 200
+(2, 1, 12.00),
+(2, 2, 4.00),
 (2, 3, 1000.00),
 (2, 4, 200.00),
--- Amit: PF 3200, TDS 1800, Health 1000, PT 200 (Total: 6,200)
-(3, 1, 3200.00),
-(3, 2, 1800.00),
+-- Amit: PF 12%, TDS 3.5%, Health 1000, PT 200
+(3, 1, 12.00),
+(3, 2, 3.50),
 (3, 3, 1000.00),
 (3, 4, 200.00),
--- Sneha: PF 4400, TDS 3800, Health 1200, PT 200 (Total: 9,600)
-(4, 1, 4400.00),
-(4, 2, 3800.00),
+-- Sneha: PF 12%, TDS 5%, Health 1200, PT 200
+(4, 1, 12.00),
+(4, 2, 5.00),
 (4, 3, 1200.00),
 (4, 4, 200.00),
--- Vikram
-(5, 1, 3600.00),
-(5, 2, 2500.00),
+-- Vikram: PF 12%, TDS 4%
+(5, 1, 12.00),
+(5, 2, 4.00),
 (5, 3, 1000.00),
 (5, 4, 200.00),
--- Ananya
-(6, 1, 3200.00),
-(6, 2, 1800.00),
+-- Ananya: PF 12%, TDS 3.5%
+(6, 1, 12.00),
+(6, 2, 3.50),
 (6, 3, 1000.00),
 (6, 4, 200.00);
 
@@ -140,19 +143,20 @@ INSERT INTO attendance (employee_id, date, status, overtime_hours, notes) VALUES
 (3, '2026-09-04', 'PRESENT', 0.0, 'On duty'),
 (3, '2026-09-05', 'PRESENT', 0.0, 'On duty');
 
--- 10. SAMPLE PROCESSED PAYROLL FOR AUGUST 2026
--- Period: 2026-08-01 to 2026-08-31
--- Rahul Sharma (Base 75000, Overtime 6 hrs @ 400 * 1.5 = 3600, Allowances 22500, Gross 101100, Deductions 15200, Net 85900)
+-- 10. SAMPLE PAID PAYROLL FOR AUGUST 2026
+-- Period: 2026-08-01 to 2026-08-31 (already approved and paid on 1 September)
+-- Rahul Sharma: Base 75000, Overtime 6 hrs @ 400 * 1.5 = 3600, Allowances 22500, Gross 101100
+--   PF 12% of 75000 = 9000, TDS 7.5% of 101100 = 7582.50, Health 1500, PT 200 -> Deductions 18282.50, Net 82817.50
 INSERT INTO payroll (
     payroll_id, employee_id, period_start, period_end, working_days,
     days_present, unpaid_leave_days, base_salary, leave_deduction,
     overtime_hours, overtime_pay, total_allowances, gross_pay,
-    total_deductions, net_pay, payment_status
+    total_deductions, net_pay, payment_status, processed_at, paid_at
 ) VALUES (
     1, 1, '2026-08-01', '2026-08-31', 30,
     30, 0, 75000.00, 0.00,
     6.0, 3600.00, 22500.00, 101100.00,
-    15200.00, 85900.00, 'PAID'
+    18282.50, 82817.50, 'PAID', '2026-08-31 18:00:00', '2026-09-01 10:00:00'
 );
 
 INSERT INTO payroll_items (payroll_id, item_type, item_name, amount) VALUES
@@ -161,22 +165,24 @@ INSERT INTO payroll_items (payroll_id, item_type, item_name, amount) VALUES
 (1, 'ALLOWANCE', 'Medical Allowance', 2500.00),
 (1, 'ALLOWANCE', 'Conveyance Allowance', 2000.00),
 (1, 'OVERTIME', 'Overtime Pay (6.0 hrs @ 1.5x)', 3600.00),
-(1, 'DEDUCTION', 'Provident Fund (PF)', 6000.00),
-(1, 'DEDUCTION', 'Income Tax (TDS)', 7500.00),
+(1, 'DEDUCTION', 'Provident Fund (PF) @ 12% of basic', 9000.00),
+(1, 'DEDUCTION', 'Income Tax (TDS) @ 7.5% of gross', 7582.50),
 (1, 'DEDUCTION', 'Health Insurance Scheme', 1500.00),
 (1, 'DEDUCTION', 'Professional Tax (PT)', 200.00);
 
--- Priya Patel (Base 45000, 1 Unpaid Day = 1500 deduction, Overtime 3 hrs @ 250 * 1.5 = 1125, Allowances 11700, Gross 56325, Deductions 7300, Net 49025)
+-- Priya Patel: Base 45000, 1 unpaid day = 1500 less, so basic earned 43500
+--   Overtime 3 hrs @ 250 * 1.5 = 1125, Allowances 11700, Gross 56325
+--   PF 12% of 43500 = 5220, TDS 4% of 56325 = 2253, Health 1000, PT 200 -> Deductions 8673, Net 47652
 INSERT INTO payroll (
     payroll_id, employee_id, period_start, period_end, working_days,
     days_present, unpaid_leave_days, base_salary, leave_deduction,
     overtime_hours, overtime_pay, total_allowances, gross_pay,
-    total_deductions, net_pay, payment_status
+    total_deductions, net_pay, payment_status, processed_at, paid_at
 ) VALUES (
     2, 2, '2026-08-01', '2026-08-31', 30,
     29, 1.0, 45000.00, 1500.00,
     3.0, 1125.00, 11700.00, 56325.00,
-    7300.00, 49025.00, 'PAID'
+    8673.00, 47652.00, 'PAID', '2026-08-31 18:00:00', '2026-09-01 10:00:00'
 );
 
 INSERT INTO payroll_items (payroll_id, item_type, item_name, amount) VALUES
@@ -186,7 +192,7 @@ INSERT INTO payroll_items (payroll_id, item_type, item_name, amount) VALUES
 (2, 'ALLOWANCE', 'Conveyance Allowance', 1200.00),
 (2, 'OVERTIME', 'Overtime Pay (3.0 hrs @ 1.5x)', 1125.00),
 (2, 'LEAVE_PENALTY', 'Unpaid Leave Deduction (1.0 days)', 1500.00),
-(2, 'DEDUCTION', 'Provident Fund (PF)', 3600.00),
-(2, 'DEDUCTION', 'Income Tax (TDS)', 2500.00),
+(2, 'DEDUCTION', 'Provident Fund (PF) @ 12% of basic', 5220.00),
+(2, 'DEDUCTION', 'Income Tax (TDS) @ 4% of gross', 2253.00),
 (2, 'DEDUCTION', 'Health Insurance Scheme', 1000.00),
 (2, 'DEDUCTION', 'Professional Tax (PT)', 200.00);

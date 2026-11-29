@@ -18,7 +18,7 @@
         </div>
         <div class="card-body">
             <p style="color: var(--text-secondary); margin-bottom: 24px; font-size: 13.5px;">
-                Selecting a billing period will pull attendance records, compute prorated deductions for unpaid leaves/half-days, add overtime pay at 1.5× hourly rate, calculate individual allowances & deductions, and record itemized breakdowns.
+                Selecting a billing period will pull attendance records, compute prorated deductions for unpaid leaves/half-days, add overtime pay at 1.5× hourly rate, calculate individual allowances & deductions, and record itemized breakdowns. New salaries are saved as <strong>Pending</strong>; an admin then marks them as paid from the Payroll Register.
             </p>
 
             <form method="POST" action="{{ url_for('payroll_run') }}">
@@ -54,14 +54,15 @@
                         <li><strong>Unpaid Leave Deduction</strong> = <code>Unpaid Days × Daily Rate</code></li>
                         <li><strong>Overtime Pay</strong> = <code>Overtime Hours × Hourly Rate × 1.5</code></li>
                         <li><strong>Gross Pay</strong> = <code>(Base Salary - Leave Deduction) + Overtime Pay + Allowances</code></li>
-                        <li><strong>Net Salary</strong> = <code>Gross Pay - Statutory Deductions (PF, Tax, Insurance, PT)</code></li>
+                        <li><strong>PF</strong> = <code>12% of Basic Salary earned</code>, <strong>TDS</strong> = <code>employee's TDS rate × Gross Pay</code></li>
+                        <li><strong>Net Salary</strong> = <code>Gross Pay - Deductions (PF, TDS, Insurance, PT)</code></li>
                     </ul>
                 </div>
 
                 <div style="display: flex; justify-content: flex-end; gap: 12px; border-top: 1px solid var(--border-color); padding-top: 20px;">
                     <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Cancel</a>
-                    <button type="submit" class="btn btn-primary" onclick="return confirm('Process payroll for selected period? Existing records for this period will be updated.');">
-                        <i class="fa-solid fa-bolt"></i> Compute & Finalize Payroll
+                    <button type="submit" class="btn btn-primary" onclick="return confirm('Calculate payroll for this period? Pending records for the period are recalculated; paid records stay as they are.');">
+                        <i class="fa-solid fa-bolt"></i> Calculate Payroll
                     </button>
                 </div>
             </form>

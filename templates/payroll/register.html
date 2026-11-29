@@ -5,6 +5,14 @@
 {% block header_subtitle %}Comprehensive audit trail of processed salaries, allowances, and statutory withholdings{% endblock %}
 
 {% block top_actions %}
+    {% if session.get('role') == 'ADMIN' and pending_total %}
+    <form method="POST" action="{{ url_for('payroll_mark_all_paid') }}" style="display: inline;"
+          onsubmit="return confirm('Mark all {{ pending_total }} pending salaries as paid? Paid records can no longer be recalculated.');">
+        <button type="submit" class="btn btn-secondary">
+            <i class="fa-solid fa-circle-check"></i> Mark All Pending as Paid ({{ pending_total }})
+        </button>
+    </form>
+    {% endif %}
     <a href="{{ url_for('payroll_run') }}" class="btn btn-primary">
         <i class="fa-solid fa-play"></i> Run New Payroll
     </a>
@@ -18,7 +26,7 @@
             <input type="text" class="table-search-input" data-table="payrollRegisterTable" placeholder="Filter by employee, department...">
         </div>
         <div style="font-size: 13px; color: var(--text-secondary); font-weight: 600;">
-            Showing {{ records|length }} Processed Record(s)
+            Showing {{ records|length }} Processed Record(s){% if session.get('role') != 'ADMIN' %}. Only an admin can mark salaries as paid.{% endif %}
         </div>
     </div>
 
@@ -74,7 +82,17 @@
                     <td><strong>₹{{ "{:,.2f}".format(r.gross_pay) }}</strong></td>
                     <td style="color: var(--accent-rose);">-₹{{ "{:,.2f}".format(r.total_deductions) }}</td>
                     <td><strong style="color: #059669; font-size: 14px;">₹{{ "{:,.2f}".format(r.net_pay) }}</strong></td>
-                    <td><span class="badge badge-paid">{{ r.payment_status }}</span></td>
+                    <td>
+                        <span class="badge badge-{{ r.payment_status|lower }}">{{ r.payment_status }}</span>
+                        {% if session.get('role') == 'ADMIN' and r.payment_status == 'PENDING' %}
+                        <form method="POST" action="{{ url_for('payroll_mark_paid', payroll_id=r.payroll_id) }}" style="margin-top: 6px;">
+                            <input type="hidden" name="next" value="{{ url_for('payroll_register') }}">
+                            <button type="submit" class="btn btn-primary btn-sm" title="Approve this salary and mark it paid">
+                                <i class="fa-solid fa-check"></i> Mark Paid
+                            </button>
+                        </form>
+                        {% endif %}
+                    </td>
                     <td style="text-align: right;">
                         <a href="{{ url_for('payroll_payslip', payroll_id=r.payroll_id) }}" class="btn btn-secondary btn-sm" title="View Printable Payslip">
                             <i class="fa-solid fa-file-invoice"></i> Payslip

@@ -12,9 +12,11 @@ def get_employee_allowances(emp_id):
     """
     Get all master allowances for an employee with their configured custom amount.
     If not yet assigned, defaults to the master default_value.
+    For percentage allowances, 'amount' is a percentage of basic salary, not rupees.
     """
     sql = """
         SELECT a.allowance_id, a.name, a.description, a.default_value,
+               a.is_percentage, 'BASIC' as percent_of,
                COALESCE(ea.custom_amount, a.default_value) as amount,
                CASE WHEN ea.id IS NOT NULL THEN 1 ELSE 0 END as is_assigned
         FROM allowances a
@@ -27,9 +29,12 @@ def get_employee_deductions(emp_id):
     """
     Get all master deductions for an employee with their configured custom amount.
     If not yet assigned, defaults to the master default_value.
+    For percentage deductions, 'amount' is a percentage of the base named in
+    percent_of (BASIC for PF, GROSS for TDS), not rupees.
     """
     sql = """
         SELECT d.deduction_id, d.name, d.description, d.default_value,
+               d.is_percentage, d.percent_of,
                COALESCE(ed.custom_amount, d.default_value) as amount,
                CASE WHEN ed.id IS NOT NULL THEN 1 ELSE 0 END as is_assigned
         FROM deductions d

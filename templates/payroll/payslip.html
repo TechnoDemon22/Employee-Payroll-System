@@ -9,6 +9,14 @@
         <a href="{{ url_for('payroll_register') }}" class="btn btn-secondary">
             <i class="fa-solid fa-arrow-left"></i> Back to Register
         </a>
+        {% if session.get('role') == 'ADMIN' and slip.payroll.payment_status == 'PENDING' %}
+        <form method="POST" action="{{ url_for('payroll_mark_paid', payroll_id=slip.payroll.payroll_id) }}" style="display: inline;">
+            <input type="hidden" name="next" value="{{ url_for('payroll_payslip', payroll_id=slip.payroll.payroll_id) }}">
+            <button type="submit" class="btn btn-secondary">
+                <i class="fa-solid fa-check"></i> Mark as Paid
+            </button>
+        </form>
+        {% endif %}
         <button id="btnPrintPayslip" class="btn btn-primary">
             <i class="fa-solid fa-print"></i> Print Payslip / Save PDF
         </button>
@@ -30,6 +38,10 @@
                 Period: {{ slip.payroll.period_start }} to {{ slip.payroll.period_end }}
             </div>
             <div class="meta-date">Generated on: {{ slip.payroll.processed_at }}</div>
+            <div class="meta-date">
+                Status: <span class="badge badge-{{ slip.payroll.payment_status|lower }}">{{ slip.payroll.payment_status }}</span>
+                {% if slip.payroll.paid_at %}on {{ slip.payroll.paid_at }}{% endif %}
+            </div>
         </div>
     </div>
 
@@ -59,12 +71,16 @@
                 <span class="value">{{ slip.payroll.working_days }} Days</span>
             </div>
             <div class="meta-row">
-                <span class="label">Days Worked / Present:</span>
-                <span class="value">{{ slip.payroll.days_present }} Days</span>
+                <span class="label">Days Marked Present:</span>
+                <span class="value">{{ '%g' % slip.payroll.days_present }} Days</span>
+            </div>
+            <div class="meta-row">
+                <span class="label">Paid Days:</span>
+                <span class="value">{{ '%g' % (slip.payroll.working_days - slip.payroll.unpaid_leave_days) }} Days</span>
             </div>
             <div class="meta-row">
                 <span class="label">Unpaid Leave Days:</span>
-                <span class="value" style="color: var(--accent-rose);">{{ slip.payroll.unpaid_leave_days }} Days</span>
+                <span class="value" style="color: var(--accent-rose);">{{ '%g' % slip.payroll.unpaid_leave_days }} Days</span>
             </div>
             <div class="meta-row">
                 <span class="label">Overtime Hours:</span>
@@ -80,7 +96,14 @@
             <h4><i class="fa-solid fa-arrow-trend-up" style="color: var(--accent-emerald);"></i> Earnings</h4>
             <div class="breakdown-items">
                 <div class="breakdown-item">
-                    <span>Base Salary (Prorated)</span>
+                    <span>
+                        Basic Salary
+                        {% if slip.payroll.leave_deduction > 0 %}
+                        <span style="display: block; font-size: 11px; color: var(--text-muted);">
+                            ₹{{ "{:,.2f}".format(slip.payroll.base_salary) }} less ₹{{ "{:,.2f}".format(slip.payroll.leave_deduction) }} for {{ '%g' % slip.payroll.unpaid_leave_days }} unpaid day(s)
+                        </span>
+                        {% endif %}
+                    </span>
                     <span style="font-weight: 600;">₹{{ "{:,.2f}".format(slip.payroll.base_salary - slip.payroll.leave_deduction) }}</span>
                 </div>
                 {% for item in slip.earnings %}
@@ -118,7 +141,9 @@
     <div class="net-pay-banner">
         <div>
             <div class="net-label">Net Take-Home Salary</div>
-            <div style="font-size: 13px; color: #94a3b8; margin-top: 4px;">Transferred directly to registered bank account</div>
+            <div style="font-size: 13px; color: #94a3b8; margin-top: 4px;">
+                {% if slip.payroll.payment_status == 'PAID' %}Paid to the registered bank account{% else %}Pending approval: not paid yet{% endif %}
+            </div>
         </div>
         <div class="net-amount">
             ₹{{ "{:,.2f}".format(slip.payroll.net_pay) }}

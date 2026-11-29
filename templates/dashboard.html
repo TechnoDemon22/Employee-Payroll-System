@@ -39,7 +39,7 @@
         </div>
         <div class="stat-info">
             <h3>₹{{ "{:,.2f}".format(stats.total_disbursed) }}</h3>
-            <p>Total Disbursed (Net)</p>
+            <p>Total Paid Out (Net)</p>
         </div>
     </div>
 
@@ -48,8 +48,8 @@
             <i class="fa-solid fa-clock-rotate-left"></i>
         </div>
         <div class="stat-info">
-            <h3>{{ stats.payroll_processed_count }}</h3>
-            <p>Payrolls Finalized</p>
+            <h3>{{ stats.pending_count }}</h3>
+            <p>Salaries Awaiting Approval</p>
         </div>
     </div>
 </div>
@@ -109,7 +109,7 @@
                     <td>₹{{ "{:,.2f}".format(row.gross_pay) }}</td>
                     <td style="color: var(--accent-rose);">₹{{ "{:,.2f}".format(row.total_deductions) }}</td>
                     <td><strong style="color: #059669;">₹{{ "{:,.2f}".format(row.net_pay) }}</strong></td>
-                    <td><span class="badge badge-paid">{{ row.payment_status }}</span></td>
+                    <td><span class="badge badge-{{ row.payment_status|lower }}">{{ row.payment_status }}</span></td>
                     <td>
                         <a href="{{ url_for('payroll_payslip', payroll_id=row.payroll_id) }}" class="btn btn-secondary btn-sm">
                             <i class="fa-solid fa-file-pdf"></i> Payslip

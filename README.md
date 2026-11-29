@@ -1,285 +1,225 @@
-# Employee Payroll System (DBMS & Python Mini-Project)
+# Employee Payroll System
 
-A complete, production-grade, and student-friendly **Employee Payroll System** built for a second-year engineering student. It is designed to demonstrate Database Management System (DBMS) concepts, 3NF normalization, relational constraints, foreign keys, and full-stack software development with Python and Flask.
+A payroll web app built with Python, Flask and SQLite, with MySQL as an option. HR records attendance and overtime, the app works out each salary with allowances, PF, TDS and professional tax, an admin approves the payment, and every employee gets a printable payslip.
 
----
+It is a DBMS mini project, so the database is the core: 11 tables in third normal form with primary and foreign keys, CHECK and UNIQUE constraints, and indexes.
 
-## Quick Start (How to Run)
+![Payslip for Priya Patel, September 2026](docs/payslip.png)
 
-### 1. Requirements
-- Python 3.10+ installed.
-- Required packages: `flask`, `reportlab`, `werkzeug` (already in `requirements.txt`).
+## Features
 
-### 2. Run the Application
-You can run the application directly using either:
-- **Option A (One-Click on Windows)**: Double-click `run.bat`
-- **Option B (Terminal)**:
-  ```powershell
-  python app.py
-  ```
+- **Sign-in with two roles**, Admin and HR. Passwords are stored as salted hashes, never as plain text.
+- **Employees, departments and job positions.** Base salary and overtime rate come from the position.
+- **Daily attendance**: present, half day, paid leave, unpaid leave or absent, plus overtime hours.
+- **Pay settings per employee**: allowances in rupees, PF as 12% of basic, TDS as a percentage of gross, and fixed health insurance and professional tax.
+- **Payroll runs** for any period. Salaries are saved as *Pending*; an admin marks them *Paid*, and paid salaries can no longer change.
+- **Payslips** you can print or save as PDF from the browser, a payroll register, and department and yearly reports.
 
-### 3. Open in Browser
-- Navigate to: **`http://127.0.0.1:5000`**
-- **Default Login Credentials**:
-  - **Admin**: Username: `admin` | Password: `admin123` *(Full system access, CRUD, payroll, deletions)*
-  - **HR Manager**: Username: `hr_manager` | Password: `hr123` *(Employee view, attendance, payroll calculation)*
+## Run it
 
----
+**On Windows**, double-click `run.bat`. It installs Flask the first time and starts the app.
 
-## 1. Requirements Summary
-
-### Functional Requirements
-- **Authentication & Role-Based Access Control**:
-  - `ADMIN`: Full CRUD privileges over employees, attendance records, salary structures, payroll execution, and record deletion.
-  - `HR`: View employee lists, mark/update daily attendance, compute monthly payroll batches, and view/print payslips.
-- **Employee Management**:
-  - Add, update, view, and soft-delete/terminate employees.
-  - Link employees to departments and job positions with predefined salary bands.
-- **Attendance & Overtime Tracking**:
-  - Record daily attendance with statuses: `PRESENT`, `HALF_DAY`, `PAID_LEAVE`, `UNPAID_LEAVE`, `ABSENT`.
-  - Record daily overtime hours per employee.
-- **Customizable Allowances & Deductions**:
-  - Master catalog of recurring allowances (HRA, DA, Medical, Conveyance).
-  - Master catalog of statutory deductions (PF, Income Tax TDS, Health Insurance, Professional Tax).
-  - Ability to customize allowance and deduction amounts per employee.
-- **Automated Payroll Computation Engine**:
-  - Automatically calculates standard daily rate based on 30 working days.
-  - Prorates salary for unpaid leaves and half-days.
-  - Computes overtime wages at `1.5×` the position's hourly overtime rate.
-  - Aggregates custom allowances into Gross Pay and withholdings into Total Deductions.
-  - Stores itemized audit breakdowns for every processed pay period.
-- **Payslip Generation & Export**:
-  - Formal company header with earnings vs deductions side-by-side grid.
-  - Net salary highlighted in figures and ready for 1-click browser printing (`@media print` format) or PDF download.
-- **Analytical & Statistical Reports**:
-  - Monthly Payroll Register audit trail.
-  - Department-wise salary expenditure aggregation.
-  - Employee-wise annual compensation summaries.
-
-### Non-Functional Requirements
-- **Data Integrity**: Enforced foreign key cascading, unique constraints on emails, usernames, and composite periods.
-- **Simplicity & Readability**: Clean MVC/DAO architecture without unnecessary complex ORM magic.
-- **Zero-Setup Portability**: Default SQLite database engine allows instant execution on any laptop; full MySQL scripts provided for lab submissions.
-
----
-
-## 2. Database Design & 3NF Schema
-
-### Schema Tables (3NF Normalized)
-1. **`departments`**: `(dept_id PK, dept_name UNIQUE, location)`
-2. **`positions`**: `(position_id PK, title UNIQUE, base_salary CHECK(>=0), hourly_overtime_rate CHECK(>=0))`
-3. **`employees`**: `(employee_id PK, first_name, last_name, email UNIQUE, phone, hire_date, dept_id FK, position_id FK, status CHECK)`
-4. **`users`**: `(user_id PK, username UNIQUE, password_hash, role CHECK('ADMIN','HR'), employee_id FK, is_active)`
-5. **`attendance`**: `(attendance_id PK, employee_id FK, date, status CHECK, overtime_hours CHECK(>=0), notes, UNIQUE(employee_id, date))`
-6. **`allowances`**: `(allowance_id PK, name UNIQUE, description, is_percentage, default_value CHECK(>=0))`
-7. **`employee_allowances`**: `(id PK, employee_id FK, allowance_id FK, custom_amount CHECK(>=0), UNIQUE(employee_id, allowance_id))`
-8. **`deductions`**: `(deduction_id PK, name UNIQUE, description, is_percentage, default_value CHECK(>=0))`
-9. **`employee_deductions`**: `(id PK, employee_id FK, deduction_id FK, custom_amount CHECK(>=0), UNIQUE(employee_id, deduction_id))`
-10. **`payroll`**: `(payroll_id PK, employee_id FK, period_start, period_end, working_days, days_present, unpaid_leave_days, base_salary, leave_deduction, overtime_hours, overtime_pay, total_allowances, gross_pay, total_deductions, net_pay, payment_status, processed_at, UNIQUE(employee_id, period_start, period_end))`
-11. **`payroll_items`**: `(item_id PK, payroll_id FK, item_type CHECK, item_name, amount)`
-
-### Indexes for Performance
-- `CREATE INDEX idx_employees_dept ON employees(dept_id);`
-- `CREATE INDEX idx_attendance_emp_date ON attendance(employee_id, date);`
-- `CREATE INDEX idx_payroll_emp_period ON payroll(employee_id, period_start, period_end);`
-
-### Textual ER Diagram Description
-- **DEPARTMENTS (1) ──< EMPLOYEES (N)**: One department contains many employees. (`dept_id` FK in `employees`).
-- **POSITIONS (1) ──< EMPLOYEES (N)**: One job position/role is assigned to many employees. (`position_id` FK in `employees`).
-- **EMPLOYEES (1) ──< ATTENDANCE (N)**: One employee has many daily attendance entries. Composite unique on `(employee_id, date)`.
-- **EMPLOYEES (M) ──< EMPLOYEE_ALLOWANCES >── (N) ALLOWANCES**: Many-to-many relationship mapping employees to individual recurring allowances.
-- **EMPLOYEES (M) ──< EMPLOYEE_DEDUCTIONS >── (N) DEDUCTIONS**: Many-to-many relationship mapping employees to statutory deductions.
-- **EMPLOYEES (1) ──< PAYROLL (N)**: One employee has one payroll record per billing period.
-- **PAYROLL (1) ──< PAYROLL_ITEMS (N)**: One processed payroll record has multiple itemized entries for transparent payslip breakdown.
-
----
-
-## 3. Sample Data
-The database is pre-seeded with:
-- **3 Departments**: Engineering, Human Resources, Finance.
-- **4 Positions**: Junior SWE (Base ₹45,000), Senior SWE (Base ₹75,000), HR Executive (Base ₹40,000), Financial Analyst (Base ₹55,000).
-- **6 Employees**: Rahul Sharma, Priya Patel, Amit Verma, Sneha Rao, Vikram Singh, Ananya Iyer.
-- **2 System Users**: `admin` (Admin) and `hr_manager` (HR).
-- Pre-configured Allowances (HRA, DA, Medical, Conveyance) & Deductions (PF, TDS, Health Insurance, Professional Tax).
-- Real-world attendance records showing full days, half-days, unpaid leaves, and overtime shifts.
-
----
-
-## 4. Core Business Logic & Payroll Formulas
-
-### Formulas
-$$\text{Daily Rate} = \frac{\text{Base Salary}}{\text{Standard Working Days (30)}}$$
-$$\text{Leave Deduction} = \text{Unpaid Leave Days} \times \text{Daily Rate}$$
-$$\text{Earned Base} = \max(0, \text{Base Salary} - \text{Leave Deduction})$$
-$$\text{Overtime Pay} = \text{Overtime Hours} \times \text{Hourly Rate} \times 1.5$$
-$$\text{Total Allowances} = \sum \text{Assigned Allowances (HRA + DA + Medical + Conveyance)}$$
-$$\text{Gross Pay} = \text{Earned Base} + \text{Overtime Pay} + \text{Total Allowances}$$
-$$\text{Total Deductions} = \sum \text{Assigned Deductions (PF + TDS + Health Insurance + PT)}$$
-$$\text{Net Salary} = \text{Gross Pay} - \text{Total Deductions}$$
-
-### Handling Edge Cases
-- **Missing Attendance Days**: Default to unpaid absence if unexcused, deducting the prorated daily rate.
-- **Half-Day Attendance**: Registers as `0.5` days worked and `0.5` days leave deduction.
-- **Approved Paid Leave**: Registers with `0` salary penalty.
-- **Multiple Allowances & Deductions**: Dynamically summed from `employee_allowances` and `employee_deductions` tables.
-
----
-
-## 5. Project Folder Structure
+**On any system:**
 
 ```
-Employee Payroll System/
-│
-├── config.py                 # Configuration settings (paths, keys, rules, company meta)
-├── database.py               # Database connections, query helpers, and initialization
-├── schema.sql                # 3NF DDL script (tables, constraints, indexes)
-├── sample_data.sql           # Realistic seed data for employees, attendance, payroll
-│
-├── models/
-│   ├── employee.py           # Employee, Department, and Position DAO operations
-│   ├── attendance.py         # Daily & monthly attendance aggregation
-│   ├── allowance_deduction.py# Allowance & deduction mapping operations
-│   └── payroll.py            # Core business calculation engine & report queries
-│
-├── static/
-│   ├── css/
-│   │   └── style.css         # Complete UI design system, modern cards, and print layout
-│   └── js/
-│       └── main.js           # Live table search, dynamic input sums, print triggers
-│
-├── templates/
-│   ├── base.html             # Main layout with navigation sidebar and flash alerts
-│   ├── login.html            # Clean sign-in screen
-│   ├── dashboard.html        # Analytical overview & KPI metric cards
-│   ├── employees/
-│   │   ├── list.html         # Searchable directory with filter badges
-│   │   └── form.html         # Add/Edit employee modal/form
-│   ├── attendance/
-│   │   └── index.html        # Daily shift roster logger
-│   ├── allowances_deductions/
-│   │   └── employee_config.html # Salary structure configuration
-│   ├── payroll/
-│   │   ├── run.html          # "Run Payroll" batch calculator wizard
-│   │   ├── register.html     # Monthly Payroll Register table
-│   │   └── payslip.html      # Professional printable employee payslip
-│   └── reports/
-│       └── index.html        # Department expenditure and yearly summaries
-│
-├── app.py                    # Flask web application controller and routes
-├── test_payroll.py           # Unit tests for payroll business logic
-├── test_app_endpoints.py     # End-to-end integration test suite
-├── requirements.txt          # Dependencies list
-├── run.bat                   # 1-Click Windows execution script
-└── README.md                 # Complete documentation & viva handbook
+pip install -r requirements.txt
+python app.py
 ```
 
----
+Then open http://127.0.0.1:5000 and sign in:
 
-## 6. Ready-to-Run SQL Queries for Reports
+| Role | Username | Password |
+|---|---|---|
+| Admin | `admin` | `admin123` |
+| HR | `hr_manager` | `hr123` |
 
-### 1. Monthly Payroll Register
+The first run creates `payroll.db` with sample data: 3 departments, 4 positions, 6 employees, September attendance and two paid August payslips. Run `python database.py` at any time to reset it to the sample data.
+
+Flask's debug mode is off, because it shows source code and a console when something fails. To turn it on while you work on the code, set `FLASK_DEBUG=1` before starting (`set FLASK_DEBUG=1` in Windows cmd).
+
+## How a salary is calculated
+
+1. **Daily rate** = basic salary / 30
+2. **Leave deduction** = unpaid days × daily rate (a half day counts as 0.5)
+3. **Basic earned** = basic salary − leave deduction
+4. **Overtime pay** = overtime hours × hourly rate × 1.5
+5. **Gross pay** = basic earned + overtime pay + allowances
+6. **Deductions**:
+   - PF = 12% of basic earned
+   - TDS = the employee's TDS rate × gross pay
+   - Health insurance and professional tax are fixed amounts
+7. **Net pay** = gross pay − deductions
+
+Worked example: Priya Patel, September 2026 (the payslip above).
+
+| Item | Amount (₹) |
+|---|---:|
+| Basic salary | 45,000.00 |
+| Unpaid leave: 1.5 days × 1,500 | −2,250.00 |
+| **Basic earned** | **42,750.00** |
+| Allowances: HRA 6,000 + DA 3,000 + medical 1,500 + conveyance 1,200 | 11,700.00 |
+| Overtime: 3 hours × 250 × 1.5 | 1,125.00 |
+| **Gross pay** | **55,575.00** |
+| PF: 12% of 42,750 | −5,130.00 |
+| TDS: 4% of 55,575 | −2,223.00 |
+| Health insurance | −1,000.00 |
+| Professional tax | −200.00 |
+| **Net pay** | **47,022.00** |
+
+Days without an attendance entry count as paid working days. Only unpaid leave, absences and half days reduce pay.
+
+Each allowance and deduction is either a fixed amount or a percentage (the `is_percentage` column). For deductions, `percent_of` says what the percentage applies to: `BASIC` for PF and `GROSS` for TDS. Allowances can be percentages of basic too, though the sample data uses fixed amounts.
+
+**Simplifications.** Real EPF is worked out on basic plus DA, with a wage ceiling; here PF is 12% of basic. Real TDS comes from the income-tax slabs for the whole year; here HR sets a flat rate for each employee. Every month counts as 30 days.
+
+## Who can do what
+
+| Action | Admin | HR |
+|---|:---:|:---:|
+| Add and edit employees, their pay settings and attendance | ✓ | ✓ |
+| Run payroll, view payslips, the register and reports | ✓ | ✓ |
+| Mark salaries as paid | ✓ | |
+| Delete an employee (only one with no paid payslips) | ✓ | |
+
+## Payroll status
+
+A payroll run saves each salary as **Pending**. Running the same period again recalculates the pending ones, for example after fixing attendance. An admin then marks salaries **Paid**, one at a time or all at once from the Payroll Register. Paid salaries are locked: later runs skip them.
+
+For the same reason, an employee who has paid payslips can't be deleted, because the foreign key's `ON DELETE CASCADE` would delete those payslips too. Set the employee's status to *Terminated* instead.
+
+## Database design
+
+| # | Table | Columns (PK = primary key, FK = foreign key) |
+|---|---|---|
+| 1 | `departments` | dept_id PK, dept_name UNIQUE, location |
+| 2 | `positions` | position_id PK, title UNIQUE, base_salary ≥ 0, hourly_overtime_rate ≥ 0 |
+| 3 | `employees` | employee_id PK, first_name, last_name, email UNIQUE, phone, hire_date, dept_id FK, position_id FK, status (ACTIVE / ON_LEAVE / TERMINATED) |
+| 4 | `users` | user_id PK, username UNIQUE, password_hash, role (ADMIN / HR), employee_id FK, is_active |
+| 5 | `attendance` | attendance_id PK, employee_id FK, date, status, overtime_hours ≥ 0, notes, UNIQUE(employee_id, date) |
+| 6 | `allowances` | allowance_id PK, name UNIQUE, description, is_percentage, default_value |
+| 7 | `employee_allowances` | id PK, employee_id FK, allowance_id FK, custom_amount, UNIQUE(employee_id, allowance_id) |
+| 8 | `deductions` | deduction_id PK, name UNIQUE, description, is_percentage, percent_of (BASIC / GROSS), default_value |
+| 9 | `employee_deductions` | id PK, employee_id FK, deduction_id FK, custom_amount, UNIQUE(employee_id, deduction_id) |
+| 10 | `payroll` | payroll_id PK, employee_id FK, period_start, period_end, working_days, days_present, unpaid_leave_days, base_salary, leave_deduction, overtime_hours, overtime_pay, total_allowances, gross_pay, total_deductions, net_pay, payment_status (PENDING / PAID), processed_at, paid_at, UNIQUE(employee_id, period_start, period_end) |
+| 11 | `payroll_items` | item_id PK, payroll_id FK, item_type, item_name, amount |
+
+Relationships:
+
+- One **department** has many employees, and one **position** has many employees. Both use `ON DELETE RESTRICT`, so a department or position that still has employees can't be deleted.
+- One **employee** has many attendance rows (one per day) and one payroll row per period.
+- **Employees ↔ allowances** and **employees ↔ deductions** are many-to-many, through `employee_allowances` and `employee_deductions`. The master tables hold company defaults; the mapping tables hold each person's own amount or rate.
+- One **payroll** row has many `payroll_items`, the itemised lines printed on the payslip.
+
+Indexes on `employees(dept_id)`, `attendance(employee_id, date)`, `payroll(employee_id, period_start, period_end)` and `payroll(period_start, period_end)` speed up the common lookups.
+
+## Using MySQL or XAMPP instead of SQLite
+
+1. Start MySQL. With XAMPP, start MySQL in the XAMPP Control Panel.
+2. In `config.py`, set `USE_MYSQL = True`. If your MySQL `root` user has a password, set it in `MYSQL_PASSWORD`.
+3. Run `python database.py`. It creates the `employee_payroll_db` database with all tables and the sample data. Or, in phpMyAdmin, create a database named `employee_payroll_db` and import `schema_mysql.sql`, then `sample_data.sql`.
+4. Run `python app.py`.
+
+`schema.sql` (SQLite) and `schema_mysql.sql` hold the same tables. The only differences are `AUTO_INCREMENT` and how indexes are created. The app's queries are written once with `?` placeholders, and `database.py` converts them to `%s` for PyMySQL.
+
+## Tests
+
+```
+python -m unittest test_payroll test_app_endpoints
+```
+
+There are 18 tests. They cover the salary formulas (including the worked example above), percentage PF and TDS, the Pending → Paid flow and locking, role checks, input validation, deleting employees, safe login redirects and debug mode. They run on a temporary database, so your `payroll.db` is never touched.
+
+## Project structure
+
+```
+app.py                    Flask routes: login, employees, attendance, payroll, reports
+config.py                 Settings: database choice, MySQL login, company details
+database.py               Connections, query helpers, creating and seeding the database
+schema.sql                Tables for SQLite
+schema_mysql.sql          The same tables for MySQL
+sample_data.sql           Sample departments, employees, attendance and payroll
+models/
+  employee.py             Employees, departments and positions
+  attendance.py           Daily attendance and monthly totals
+  allowance_deduction.py  Each employee's allowances and deductions
+  payroll.py              Salary calculation, payroll runs, approval, report queries
+templates/                HTML pages (Jinja2)
+static/css/style.css      Styles, including the print layout for payslips
+static/js/main.js         Table search, live pay-setting totals, print button
+test_payroll.py           Tests for the salary calculation
+test_app_endpoints.py     Tests for the web pages
+run.bat                   One-click start on Windows
+```
+
+## Report queries
+
+**Payroll register for a month** (joins four tables):
+
 ```sql
 SELECT p.payroll_id, e.first_name, e.last_name, d.dept_name, pos.title,
        p.base_salary, p.leave_deduction, p.overtime_pay, p.total_allowances,
-       p.gross_pay, p.total_deductions, p.net_pay
+       p.gross_pay, p.total_deductions, p.net_pay, p.payment_status
 FROM payroll p
 JOIN employees e ON p.employee_id = e.employee_id
 JOIN departments d ON e.dept_id = d.dept_id
 JOIN positions pos ON e.position_id = pos.position_id
 WHERE p.period_start = '2026-09-01' AND p.period_end = '2026-09-30'
-ORDER BY p.payroll_id ASC;
+ORDER BY p.payroll_id;
 ```
-*Purpose*: Multi-table JOIN combining employee profiles, job tiers, and departments to display individual net payout for an audit period.
 
-### 2. Department-Wise Total Salary Expense
+**Salary cost per department** (`GROUP BY` with `SUM` and `COUNT`):
+
 ```sql
 SELECT d.dept_name,
-       COUNT(p.payroll_id) as total_employees,
-       SUM(p.gross_pay) as total_gross_expense,
-       SUM(p.total_deductions) as total_tax_and_deductions,
-       SUM(p.net_pay) as total_net_disbursed
+       COUNT(DISTINCT p.employee_id) AS employees_paid,
+       SUM(p.gross_pay) AS total_gross,
+       SUM(p.total_deductions) AS total_deductions,
+       SUM(p.net_pay) AS total_net
 FROM departments d
 JOIN employees e ON d.dept_id = e.dept_id
 JOIN payroll p ON e.employee_id = p.employee_id
 GROUP BY d.dept_id, d.dept_name
-ORDER BY total_net_disbursed DESC;
+ORDER BY total_net DESC;
 ```
-*Purpose*: Uses `GROUP BY` and aggregate functions `SUM()` and `COUNT()` to compute departmental labor cost.
 
-### 3. Employee-Wise Yearly Total Earnings
+**Yearly earnings per employee** (a date range, which works in both SQLite and MySQL):
+
 ```sql
-SELECT e.employee_id, e.first_name, e.last_name, d.dept_name, pos.title,
-       COUNT(p.payroll_id) as periods_processed,
-       SUM(p.gross_pay) as yearly_gross_pay,
-       SUM(p.total_deductions) as yearly_deductions,
-       SUM(p.net_pay) as yearly_net_pay
+SELECT e.employee_id, e.first_name, e.last_name,
+       COUNT(p.payroll_id) AS months_paid,
+       SUM(p.gross_pay) AS yearly_gross,
+       SUM(p.total_deductions) AS yearly_deductions,
+       SUM(p.net_pay) AS yearly_net
 FROM employees e
-JOIN departments d ON e.dept_id = d.dept_id
-JOIN positions pos ON e.position_id = pos.position_id
 JOIN payroll p ON e.employee_id = p.employee_id
-WHERE strftime('%Y', p.period_start) = '2026'
-GROUP BY e.employee_id, e.first_name, e.last_name, d.dept_name, pos.title
-ORDER BY yearly_net_pay DESC;
+WHERE p.period_start BETWEEN '2026-01-01' AND '2026-12-31'
+GROUP BY e.employee_id, e.first_name, e.last_name
+ORDER BY yearly_net DESC;
 ```
-*Purpose*: Computes annual cumulative income, tax withholdings, and take-home pay per employee.
 
----
+## Viva notes
 
-## 7. Testing & Lab Demo Script
+**Why is the database in 3NF?**
+Every column holds one value (1NF). Every non-key column depends on the whole primary key (2NF). No column depends on another non-key column (3NF). For example, a department's location is stored once in `departments`, not repeated for every employee.
 
-### Step-by-Step Viva Demo Sequence
-1. **Show Login**: Open `http://127.0.0.1:5000/login`. Log in as `admin` (`admin123`).
-2. **Explain Dashboard**: Highlight the KPI cards (Active Employees, Departments, Total Disbursed) and recent payroll batches.
-3. **Show Employee Management**: Go to `Employees`. Demonstrate instantaneous search (e.g., search for "Rahul"). Open "Pay Config" for an employee to show how HRA/DA and PF/TDS can be configured per person.
-4. **Log Attendance**: Navigate to `Attendance`. Show the roster for a selected date. Mark an employee as `HALF_DAY` or `UNPAID_LEAVE` and add 2 hours overtime.
-5. **Run Payroll**: Navigate to `Run Payroll`. Select period `2026-09-01` to `2026-09-30`. Click "Compute & Finalize".
-6. **Inspect Payroll Register**: Review the computed values: Base Pay, Leave Deductions, Overtime Pay, Gross, and Net.
-7. **View & Print Payslip**: Click "Payslip" for Rahul Sharma. Demonstrate the printable view (`Ctrl+P`) with company branding, itemized tables, and net pay in figures.
-8. **Show SQL Reports**: Go to `Reports & Audits`. Show the Department-wise expenditure and Annual compensation tables.
+**What do the foreign key rules do?**
+`ON DELETE RESTRICT` on departments and positions stops you deleting one that still has employees. `ON DELETE CASCADE` on attendance, payroll and payroll items removes an employee's rows with them, which is why the app refuses to delete employees who have paid payslips.
 
-### Key Test Cases
-| Test ID | Scenario | Input | Expected Output | Status |
-|---|---|---|---|---|
-| TC-01 | Full Attendance Calculation | Rahul Sharma (Base ₹75k, 6h OT, Allowances ₹22.5k, Deductions ₹15.2k) | Gross: ₹1,01,100, Net: ₹85,900 | PASS |
-| TC-02 | Unpaid Leave Proration | Priya Patel (Base ₹45k, 1.5 unpaid days, 3h OT) | Leave Penalty: ₹2,250, Net: ₹48,275 | PASS |
-| TC-03 | Overtime Rate Multiplier | 6 hours OT @ ₹400/hr × 1.5 | Overtime Pay = ₹3,600 | PASS |
-| TC-04 | Duplicate Period Handling | Running payroll twice for same period | Updates existing record without duplicate key error | PASS |
-| TC-05 | RBAC Security Check | HR role attempting to delete an employee | HTTP 403 / Access Denied banner | PASS |
+**Why separate master and employee allowance tables?**
+It is a many-to-many relationship. The master table holds the company default (for example PF at 12%), and the mapping table holds one person's own value (for example a TDS rate of 7.5%) without changing the default for everyone.
 
----
+**Why does `deductions` have `percent_of`?**
+PF and TDS are both percentages, but of different things: PF of basic pay, TDS of gross pay. Storing the base in a column keeps the calculation generic, and payroll software works the same way.
 
-## 8. Viva Questions & Model Answers
+**Why can't a paid salary change?**
+Once money has been paid, the record is the proof of what was paid. Payroll runs skip PAID rows, and only an admin can move a salary from PENDING to PAID. HR prepares payroll and the admin approves it, so no single person does both.
 
-**Q1: Why is this database considered normalized in 3NF?**  
-*Answer*: 
-- 1NF: All columns store atomic, single-valued attributes (no comma-separated values).
-- 2NF: All non-key attributes are fully functionally dependent on the primary key (no partial dependencies).
-- 3NF: No transitive dependencies exist. For example, department locations are stored in `departments`, not duplicated in `employees`.
+**How are passwords stored?**
+As salted scrypt hashes from Werkzeug (`generate_password_hash`). At login, `check_password_hash` compares the typed password with the stored hash.
 
-**Q2: What is the purpose of foreign keys and cascade rules?**  
-*Answer*: Foreign keys (`dept_id`, `position_id`, `employee_id`) enforce referential integrity. We use `ON DELETE RESTRICT` for departments so an active department cannot be accidentally dropped while employees belong to it, and `ON DELETE CASCADE` on `payroll_items` so itemized entries are cleaned up automatically if a payroll record is removed.
+**How does one codebase support SQLite and MySQL?**
+All SQL is written in standard syntax with `?` placeholders. `database.py` picks the driver from `config.py` and converts placeholders for MySQL, and there is one schema file for each database.
 
-**Q3: How is payroll calculated mathematically?**  
-*Answer*: We compute the daily rate as $\frac{\text{Base Salary}}{30}$. Unpaid days and half-days subtract a prorated amount. Overtime is calculated at $\text{Hours} \times \text{Rate} \times 1.5$. Individual allowances are added to determine Gross Pay, and statutory deductions (PF, TDS, Insurance, PT) are subtracted to calculate the final Net Take-Home Pay.
+## License
 
-**Q4: Why separate master allowances and employee allowances?**  
-*Answer*: This implements a Normalized Many-to-Many design. The master `allowances` table defines corporate standard items (like HRA or Medical Allowance), while `employee_allowances` stores employee-specific overrides without altering corporate defaults.
-
-**Q5: How would you extend this system in a real-world enterprise?**  
-*Answer*: We would integrate direct bank NEFT/ACH payment APIs, biometric fingerprint/RFID attendance hardware, automated email delivery of password-protected PDF payslips, and self-service portals for employees to submit leave requests and tax exemption proofs.
-
----
-
-## 9. Two-Minute Viva Pitch Script
-
-> *"Good morning, examiners. For my mini-project, I have built an **Employee Payroll System** designed to automate workforce management, shift attendance, and monthly salary disbursement.*
->
-> *From a database perspective, the system is designed in **Third Normal Form (3NF)** with 11 relational tables, primary and foreign key constraints, check constraints, and performance indexes.*
->
-> *The system features **Role-Based Access Control** for Admin and HR users. HR can log daily attendance—including half-days, unpaid leaves, and overtime hours—as well as configure customized allowance and deduction components per employee.*
->
-> *Our automated **Payroll Engine** prorates base pay according to attendance, calculates overtime at 1.5× hourly rate, and generates itemized payroll registers and formal printable payslips.*
->
-> *Finally, the system produces **real-time SQL analytical reports**, including department-wise expenditure breakdowns and annual employee compensation registers.*
->
-> *The project is built with Python and Flask, supporting both SQLite and MySQL."*
+[MIT](LICENSE)

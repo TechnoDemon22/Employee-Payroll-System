@@ -30,7 +30,7 @@
                 {% endif %}
             {% endwith %}
 
-            <form action="{{ url_for('login') }}" method="POST">
+            <form action="{{ url_for('login', next=request.args.get('next')) }}" method="POST">
                 <div class="form-group">
                     <label for="username"><i class="fa-solid fa-user"></i> Username</label>
                     <input type="text" id="username" name="username" class="form-control" placeholder="Enter username (e.g., admin)" required autofocus>
@@ -48,8 +48,8 @@
 
             <div class="auth-hint">
                 <p><strong><i class="fa-solid fa-lightbulb"></i> Demo Credentials:</strong></p>
-                <p><strong>Admin:</strong> <code>admin</code> / <code>admin123</code> (Full CRUD & Payroll)</p>
-                <p><strong>HR Manager:</strong> <code>hr_manager</code> / <code>hr123</code> (Attendance & Records)</p>
+                <p><strong>Admin:</strong> <code>admin</code> / <code>admin123</code> (Everything, including approving pay)</p>
+                <p><strong>HR Manager:</strong> <code>hr_manager</code> / <code>hr123</code> (Employees, attendance, payroll runs)</p>
             </div>
         </div>
     </div>
