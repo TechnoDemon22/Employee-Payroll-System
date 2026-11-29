@@ -1,5 +1,5 @@
 # Local database (made on first run; reset with "python database.py")
-payroll.db
+*.db
 
 # Python
 __pycache__/

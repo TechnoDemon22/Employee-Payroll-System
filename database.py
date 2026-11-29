@@ -138,6 +138,28 @@ def database_exists():
     conn.close()
     return found
 
+def database_is_outdated():
+    """True if payroll.db was made by an older version of this app (before PF/TDS percentages)."""
+    if Config.USE_MYSQL:
+        return False
+    conn = sqlite3.connect(Config.SQLITE_DB_PATH)
+    columns = [row[1] for row in conn.execute("PRAGMA table_info(deductions)")]
+    conn.close()
+    return 'percent_of' not in columns
+
+def prepare_database():
+    """
+    Called when the app starts. Creates the database on the first run. If payroll.db
+    was made by an older version, it is kept as payroll-old.db and a new one is created.
+    """
+    if not database_exists():
+        init_db(seed=True)
+    elif database_is_outdated():
+        old_copy = os.path.splitext(Config.SQLITE_DB_PATH)[0] + '-old.db'
+        os.replace(Config.SQLITE_DB_PATH, old_copy)
+        print(f"[INFO] payroll.db was made by an older version of this app; kept it as {old_copy}")
+        init_db(seed=True)
+
 if __name__ == '__main__':
     # Running "python database.py" resets everything to the sample data
     init_db(seed=True)

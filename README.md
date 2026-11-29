@@ -33,7 +33,7 @@ Then open http://127.0.0.1:5000 and sign in:
 | Admin | `admin` | `admin123` |
 | HR | `hr_manager` | `hr123` |
 
-The first run creates `payroll.db` with sample data: 3 departments, 4 positions, 6 employees, September attendance and two paid August payslips. Run `python database.py` at any time to reset it to the sample data.
+The first run creates `payroll.db` with sample data: 3 departments, 4 positions, 6 employees, September attendance and two paid August payslips. Run `python database.py` at any time to reset it to the sample data. A `payroll.db` made by an older version of the app is kept as `payroll-old.db` and replaced with a new one.
 
 Flask's debug mode is off, because it shows source code and a console when something fails. To turn it on while you work on the code, set `FLASK_DEBUG=1` before starting (`set FLASK_DEBUG=1` in Windows cmd).
 
@@ -127,7 +127,7 @@ Indexes on `employees(dept_id)`, `attendance(employee_id, date)`, `payroll(emplo
 python -m unittest test_payroll test_app_endpoints
 ```
 
-There are 18 tests. They cover the salary formulas (including the worked example above), percentage PF and TDS, the Pending → Paid flow and locking, role checks, input validation, deleting employees, safe login redirects and debug mode. They run on a temporary database, so your `payroll.db` is never touched.
+There are 19 tests. They cover the salary formulas (including the worked example above), percentage PF and TDS, the Pending → Paid flow and locking, role checks, input validation, deleting employees, safe login redirects, debug mode and replacing an outdated database. They run on a temporary database, so your `payroll.db` is never touched.
 
 ## Project structure
 

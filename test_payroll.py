@@ -8,7 +8,8 @@ from config import Config
 Config.USE_MYSQL = False
 Config.SQLITE_DB_PATH = os.path.join(tempfile.mkdtemp(), 'test_payroll.db')
 
-from database import init_db, query_db
+import sqlite3
+from database import init_db, query_db, prepare_database
 from models.payroll import (
     calculate_employee_payroll, process_payroll_for_period, get_payslip_detail,
     mark_payroll_paid, mark_all_pending_paid
@@ -134,6 +135,29 @@ class PayrollEngineTestCase(unittest.TestCase):
             p = get_payslip_detail(payroll_id)['payroll']
             self.assertEqual(p['payment_status'], 'PAID')
             self.assertAlmostEqual(p['gross_pay'] - p['total_deductions'], p['net_pay'])
+
+    def test_11_outdated_database_is_replaced(self):
+        """A payroll.db from before PF/TDS percentages is kept aside and recreated"""
+        if Config.USE_MYSQL:
+            self.skipTest("only applies to the SQLite file")
+        old_path = Config.SQLITE_DB_PATH
+        try:
+            Config.SQLITE_DB_PATH = os.path.join(tempfile.mkdtemp(), 'payroll.db')
+            conn = sqlite3.connect(Config.SQLITE_DB_PATH)
+            conn.execute("CREATE TABLE deductions (deduction_id INTEGER PRIMARY KEY, name TEXT, "
+                         "is_percentage INTEGER, default_value REAL)")
+            conn.commit()
+            conn.close()
+
+            prepare_database()
+
+            folder = os.path.dirname(Config.SQLITE_DB_PATH)
+            self.assertTrue(os.path.exists(os.path.join(folder, 'payroll-old.db')))
+            pf = query_db("SELECT is_percentage, percent_of, default_value FROM deductions WHERE deduction_id = 1",
+                          one=True)
+            self.assertEqual((pf['is_percentage'], pf['percent_of'], pf['default_value']), (1, 'BASIC', 12.0))
+        finally:
+            Config.SQLITE_DB_PATH = old_path
 
 
 if __name__ == '__main__':

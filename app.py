@@ -6,7 +6,7 @@ from flask import Flask, render_template, request, redirect, url_for, session, f
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from config import Config
-from database import close_db, query_db, execute_db, init_db, database_exists
+from database import close_db, query_db, execute_db, prepare_database
 from models.employee import (
     get_all_employees, get_employee_by_id, create_employee,
     update_employee, delete_employee, get_all_departments, get_all_positions
@@ -448,9 +448,8 @@ def reports_index():
 # APPLICATION BOOTSTRAPPER
 # ============================================================================
 if __name__ == '__main__':
-    # Ensure database is initialized before serving requests
-    if not database_exists():
-        init_db(seed=True)
+    # Create the database on the first run (or replace one from an older version)
+    prepare_database()
     print("\n" + "="*70)
     print(" APEX EMPLOYEE PAYROLL SYSTEM - WEB PORTAL READY")
     print(f" Database: {'MySQL' if Config.USE_MYSQL else 'SQLite'}   Debug mode: {'ON' if Config.DEBUG else 'off'}")
